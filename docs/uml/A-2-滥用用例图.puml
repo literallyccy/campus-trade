@@ -1,0 +1,91 @@
+@startuml
+' 图 A-2 滥用用例图｜托付·校园二手担保交易平台
+' 用途：从攻击者视角识别威胁，每条滥用用例的对策逐条转入 SRS 安全需求清单
+' 编号规则：MU-xx（滥用用例）→ T-xx（威胁条目）→ SR-xx（安全需求）→ TC-xx（测试用例）
+left to right direction
+skinparam packageStyle rectangle
+
+actor "外部攻击者" as Atk
+actor "恶意买家" as BadBuyer
+actor "恶意卖家" as BadSeller
+actor "越权内部人员" as Insider
+
+rectangle "托付·校园二手担保交易平台" {
+  usecase "模拟支付回调通知" as UC_PAY
+  usecase "创建订单" as UC_ORDER
+  usecase "查看订单详情" as UC_DETAIL
+  usecase "确认收货" as UC_CONFIRM
+  usecase "仲裁裁决" as UC_ARB
+  usecase "编辑商品描述" as UC_DESC
+  usecase "浏览商品列表" as UC_LIST
+
+  usecase "MU-01 伪造支付回调" as MU01 <<misuse>>
+  usecase "MU-02 篡改下单金额" as MU02 <<misuse>>
+  usecase "MU-03 越权读取他人订单" as MU03 <<misuse>>
+  usecase "MU-04 重放确认收货请求" as MU04 <<misuse>>
+  usecase "MU-05 并发重复提交" as MU05 <<misuse>>
+  usecase "MU-06 单人越权裁决" as MU06 <<misuse>>
+  usecase "MU-07 商品描述注入脚本" as MU07 <<misuse>>
+  usecase "MU-08 枚举订单号批量爬取" as MU08 <<misuse>>
+  usecase "MU-09 恶意下单占用库存" as MU09 <<misuse>>
+  usecase "MU-10 删除审计日志" as MU10 <<misuse>>
+}
+
+Atk --> MU01
+BadBuyer --> MU02
+BadBuyer --> MU03
+BadBuyer --> MU04
+BadBuyer --> MU05
+Insider --> MU06
+BadSeller --> MU07
+Atk --> MU08
+BadBuyer --> MU09
+Insider --> MU10
+
+MU01 ..> UC_PAY : <<threatens>>
+MU02 ..> UC_ORDER : <<threatens>>
+MU03 ..> UC_DETAIL : <<threatens>>
+MU04 ..> UC_CONFIRM : <<threatens>>
+MU05 ..> UC_ORDER : <<threatens>>
+MU06 ..> UC_ARB : <<threatens>>
+MU07 ..> UC_DESC : <<threatens>>
+MU08 ..> UC_DETAIL : <<threatens>>
+MU09 ..> UC_ORDER : <<threatens>>
+MU10 ..> UC_ARB : <<threatens>>
+
+note right of MU01
+  T-01 / SR-03
+  对策：HMAC-SHA256 验签 + 时间戳 ±300s
+  + nonce 去重表，失败返回 400 不改状态
+end note
+
+note right of MU02
+  T-02 / SR-04
+  对策：服务端读取价格并写入
+  订单 amount_snapshot，忽略请求体金额
+end note
+
+note right of MU03
+  T-05 / SR-01
+  对策：对象级权限，非参与者统一 403，
+  响应体不得含任何订单字段
+end note
+
+note right of MU04
+  T-06 / SR-05
+  对策：确认收货使用订单状态机 + 一次性
+  确认令牌，重复请求返回 409
+end note
+
+note right of MU05
+  T-07 / SR-06
+  对策：select_for_update 行锁 +
+  金额与状态在同一事务内变更
+end note
+
+note right of MU06
+  T-08 / SR-07
+  对策：need_two_man 表决模型，
+  两名不同仲裁员 24h 内确认才生效
+end note
+@enduml
