@@ -17,7 +17,9 @@
 
 ## 本地启动
 
-准备 Python 3.10 或更高的 Django 5.2 兼容版本，以及带 Compose 的 Docker。以下命令适用于 macOS/Linux，从克隆后的仓库根目录执行。第一行进入含有 manage.py 的工程子目录。
+准备 Python 3.10 或更高的 Django 5.2 兼容版本，以及带 Compose 的 Docker。从克隆后的仓库根目录（能看到 README.md 和 docs 的目录）打开终端，按自己的系统执行。
+
+### macOS / Linux
 
 ```sh
 cd campus-trade
@@ -29,6 +31,22 @@ docker compose up -d --wait db
 python manage.py migrate
 python manage.py runserver
 ```
+
+### Windows（PowerShell）
+
+先启动 Docker Desktop，等引擎就绪。在 PowerShell 中运行以下命令。这里直接使用虚拟环境的 Python，无需激活脚本。
+
+```powershell
+cd .\campus-trade
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+docker compose up -d --wait db
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+如果系统提示找不到 `py`，且 `python --version` 能显示已安装的 Python 3 版本，可改用 `python -m venv .venv` 创建虚拟环境。
 
 打开 [本地健康检查页](http://127.0.0.1:8000/health/)。页面同时显示 `Django: OK` 和 `PostgreSQL: OK` 即表示应用能够连接数据库。默认端口被占用时，运行 `python manage.py runserver 8010`，然后打开 [8010 端口的健康检查页](http://127.0.0.1:8010/health/)。如果数据库检查失败，在工程子目录运行 `docker compose ps` 和 `docker compose logs db` 查看状态。
 
