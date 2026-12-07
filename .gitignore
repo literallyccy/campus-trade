@@ -32,19 +32,6 @@ Thumbs.db
 .vscode/
 *.swp
 
-# ---------------------------------------------------------------------------
-# 以下为本地实现，暂不纳入仓库。删除对应行即可重新纳入。
-# ---------------------------------------------------------------------------
-campus-trade/accounts/models.py
-campus-trade/accounts/migrations/0001_initial.py
-campus-trade/orders/models.py
-campus-trade/orders/views.py
-campus-trade/orders/urls.py
-campus-trade/orders/tests.py
-campus-trade/orders/migrations/0001_initial.py
-campus-trade/orders/services/
-campus-trade/demo_callback.py
-
 # 个人材料
 docs/A2-核心概念.md
 docs/A2-讲解卡.md
