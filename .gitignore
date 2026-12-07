@@ -1,0 +1,56 @@
+# 虚拟环境（体积大，每人本地自己建）
+.venv/
+venv/
+env/
+
+# 环境变量与密钥：绝不进仓库
+.env
+*.env.local
+!*.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+
+# Django 收集的静态文件
+staticfiles/
+media/
+
+# 课程素材与压缩包（不属于小组产出，体积大）
+extracted/
+*.zip
+
+# 系统文件
+.DS_Store
+._*
+Thumbs.db
+
+# 编辑器
+.idea/
+.vscode/
+*.swp
+
+# ---------------------------------------------------------------------------
+# 以下为本地实现，暂不纳入仓库。删除对应行即可重新纳入。
+# ---------------------------------------------------------------------------
+campus-trade/accounts/models.py
+campus-trade/accounts/migrations/0001_initial.py
+campus-trade/orders/models.py
+campus-trade/orders/views.py
+campus-trade/orders/urls.py
+campus-trade/orders/tests.py
+campus-trade/orders/migrations/0001_initial.py
+campus-trade/orders/services/
+campus-trade/demo_callback.py
+
+# 个人材料
+docs/A2-核心概念.md
+docs/A2-讲解卡.md
+docs/AI-交接-A2.md
+docs/学习计划-A2.md
+docs/中期交流-12月14日.md
+
+# 与 docs 重复的启动资料
+托付-项目启动/
