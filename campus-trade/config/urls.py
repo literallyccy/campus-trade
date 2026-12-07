@@ -1,25 +1,28 @@
+import logging
+
 from django.contrib import admin
+from django.db import DatabaseError, connection, transaction
 from django.http import HttpResponse
 from django.urls import path
 
 
-def health(request):
-    """最小健康检查页：用于确认 runserver 与数据库连接都正常。"""
-    from django.db import connection
+logger = logging.getLogger(__name__)
 
+
+@transaction.non_atomic_requests
+def health(request):
+    """检查 Django 能否向默认数据库执行查询。"""
     try:
         with connection.cursor() as cursor:
-            cursor.execute('SELECT version()')
-            version = cursor.fetchone()[0]
-        db_status = f'OK — {version.split(",")[0]}'
-    except Exception as exc:  # noqa: BLE001 — 环境自检需要把错误展示出来
-        db_status = f'FAILED — {exc}'
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except DatabaseError:
+        logger.exception("PostgreSQL 健康检查失败")
+        return HttpResponse("Django: OK\nPostgreSQL: FAILED", status=503,
+                            content_type="text/plain; charset=utf-8")
 
-    return HttpResponse(
-        '<h1>campus-trade · 开发环境</h1>'
-        f'<p>Django: OK</p><p>PostgreSQL: {db_status}</p>',
-        content_type='text/html; charset=utf-8',
-    )
+    return HttpResponse("Django: OK\nPostgreSQL: OK",
+                        content_type="text/plain; charset=utf-8")
 
 
 urlpatterns = [

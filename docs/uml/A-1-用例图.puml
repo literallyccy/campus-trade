@@ -1,5 +1,5 @@
 @startuml
-' 图 A-1 用例图｜托付·校园二手担保交易平台
+' 图 A-1 用例图｜校园二手担保交易平台
 ' 用途：定义功能范围与角色边界，作为 SRS 功能需求章总图
 left to right direction
 skinparam packageStyle rectangle
@@ -10,7 +10,7 @@ actor "仲裁员" as Arbiter
 actor "平台管理员" as Admin
 actor "审计员" as Auditor
 
-rectangle "托付·校园二手担保交易平台" {
+rectangle "校园二手担保交易平台" {
   usecase "注册 / 登录 / 登出" as UC1
   usecase "浏览与搜索商品" as UC2
   usecase "发布 / 编辑 / 下架商品" as UC3

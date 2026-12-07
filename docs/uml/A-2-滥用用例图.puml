@@ -1,5 +1,5 @@
 @startuml
-' 图 A-2 滥用用例图｜托付·校园二手担保交易平台
+' 图 A-2 滥用用例图｜校园二手担保交易平台
 ' 用途：从攻击者视角识别威胁，每条滥用用例的对策逐条转入 SRS 安全需求清单
 ' 编号规则：MU-xx（滥用用例）→ T-xx（威胁条目）→ SR-xx（安全需求）→ TC-xx（测试用例）
 left to right direction
@@ -10,7 +10,7 @@ actor "恶意买家" as BadBuyer
 actor "恶意卖家" as BadSeller
 actor "越权内部人员" as Insider
 
-rectangle "托付·校园二手担保交易平台" {
+rectangle "校园二手担保交易平台" {
   usecase "模拟支付回调通知" as UC_PAY
   usecase "创建订单" as UC_ORDER
   usecase "查看订单详情" as UC_DETAIL
