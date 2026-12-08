@@ -1,0 +1,45 @@
+@startuml
+' 图 A-4 状态图｜订单状态机与合法迁移
+' 约束：本图的每一条边都必须与 orders/services/order_flow.py 的 ALLOWED_TRANSITIONS 一致
+' 未画出的迁移一律非法，服务端返回 409 且同一事务内不产生任何写入（SR-09）
+skinparam backgroundColor #FFFFFF
+
+title 图 A-4 订单状态机（只画合法迁移）
+
+state "待支付\npending_payment" as PENDING #FFFFFF
+state "已支付\npaid" as PAID #FFFFFF
+state "已发货\nshipped" as SHIPPED #FFFFFF
+state "争议中\ndisputed" as DISPUTED #FFF2CC
+state "已完成\ncompleted\n（终态）" as COMPLETED #D5E8D4
+state "已取消\ncancelled\n（终态）" as CANCELLED #D5E8D4
+state "已退款\nrefunded\n（终态）" as REFUNDED #D5E8D4
+
+[*] --> PENDING : 买家下单，冻结额度
+
+PENDING --> PAID : 支付回调验签通过且金额一致 [SR-07]
+PENDING --> CANCELLED : 超时 15 分钟未支付 / 买家取消 [SR-19]
+
+PAID --> SHIPPED : 卖家填写物流单号发货
+PAID --> DISPUTED : 任一方发起争议 [SR-13]
+
+SHIPPED --> COMPLETED : 买家确认收货 / 超时 7 天自动确认 [SR-10]
+SHIPPED --> DISPUTED : 任一方发起争议 [SR-13]
+
+DISPUTED --> COMPLETED : 双人复核裁决放款 [SR-12]
+DISPUTED --> REFUNDED : 双人复核裁决退款 [SR-12]
+
+legend right
+  **图例与约束**
+
+  · 绿色节点 = 终态，**没有任何出口**，对应 UML 的双线圆圈。
+  · 黄色节点 = 争议分支，放款在此期间被冻结。
+  · 本图**未画出的迁移一律非法**，例如
+    「待支付 → 已完成」「已完成 → 待支付」，
+    服务端返回 409 且同一事务内不产生任何写入 [SR-09]。
+  · 「已发货 → 已完成」在代码中对订单行加
+    select_for_update() 行锁，放款次数恒为 1 [SR-10]。
+  · 本图与 orders/services/order_flow.py 的
+    ALLOWED_TRANSITIONS 必须逐条一致：图上任一边都能在
+    代码里找到，反之亦然。
+end legend
+@enduml
