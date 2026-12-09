@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'accounts',
     'orders',
+    'catalog',
 ]
 
 MIDDLEWARE = [
@@ -63,7 +64,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -112,6 +113,19 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+
+# 登录页地址：未登录用户访问需登录的页面时，框架会重定向到此处并附带 next 参数。
+LOGIN_URL = 'accounts:login'
+# 登录成功后的默认跳转目标。商品列表（C2）将挂在站点根路径；
+# 带 next 参数的登录仍以 next 为准（框架已做站外地址防护）。
+LOGIN_REDIRECT_URL = '/'
+# 登出后回到登录页；未设置时框架会渲染自带的"已登出"页面而不是跳转。
+LOGOUT_REDIRECT_URL = 'accounts:login'
+
+# 会话 Cookie：HttpOnly 与 SameSite=Lax 为 Django 5 默认值，此处显式写出以便审计。
+# Secure 标志在启用 HTTPS 的生产配置中开启（SR-20，W5）。
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/

@@ -2,6 +2,7 @@
 ' 图 A-2 滥用用例图｜校园二手担保交易平台
 ' 用途：从攻击者视角识别威胁，每条滥用用例的对策逐条转入 SRS 安全需求清单
 ' 编号规则：MU-xx（滥用用例）→ T-xx（威胁条目）→ SR-xx（安全需求）→ TC-xx（测试用例）
+' 维护：编号由成员 B 统一分配，权威清单见 docs/编号表.md
 left to right direction
 skinparam packageStyle rectangle
 
@@ -29,6 +30,7 @@ rectangle "校园二手担保交易平台" {
   usecase "MU-08 枚举订单号批量爬取" as MU08 <<misuse>>
   usecase "MU-09 恶意下单占用库存" as MU09 <<misuse>>
   usecase "MU-10 删除审计日志" as MU10 <<misuse>>
+  usecase "MU-11 重放支付回调" as MU11 <<misuse>>
 }
 
 Atk --> MU01
@@ -41,6 +43,7 @@ BadSeller --> MU07
 Atk --> MU08
 BadBuyer --> MU09
 Insider --> MU10
+Atk --> MU11
 
 MU01 ..> UC_PAY : <<threatens>>
 MU02 ..> UC_ORDER : <<threatens>>
@@ -52,40 +55,71 @@ MU07 ..> UC_DESC : <<threatens>>
 MU08 ..> UC_DETAIL : <<threatens>>
 MU09 ..> UC_ORDER : <<threatens>>
 MU10 ..> UC_ARB : <<threatens>>
+MU11 ..> UC_PAY : <<threatens>>
 
 note right of MU01
-  T-01 / SR-03
+  T-01 / SR-07 回调验签
   对策：HMAC-SHA256 验签 + 时间戳 ±300s
   + nonce 去重表，失败返回 400 不改状态
 end note
 
 note right of MU02
-  T-02 / SR-04
+  T-02 / SR-06 价格快照
   对策：服务端读取价格并写入
   订单 amount_snapshot，忽略请求体金额
 end note
 
 note right of MU03
-  T-05 / SR-01
-  对策：对象级权限，非参与者统一 403，
+  T-05 / SR-03 对象级权限
+  对策：按参与方过滤查询，非参与者统一 403，
   响应体不得含任何订单字段
 end note
 
 note right of MU04
-  T-06 / SR-05
-  对策：确认收货使用订单状态机 + 一次性
-  确认令牌，重复请求返回 409
+  T-06 / SR-09 状态机约束
+  对策：确认收货走订单状态机，非「已发货」
+  状态返回 409，重复请求同样被拒
 end note
 
 note right of MU05
-  T-07 / SR-06
+  T-07 / SR-10 并发唯一
   对策：select_for_update 行锁 +
   金额与状态在同一事务内变更
 end note
 
 note right of MU06
-  T-08 / SR-07
-  对策：need_two_man 表决模型，
-  两名不同仲裁员 24h 内确认才生效
+  T-08 / SR-12 双人复核
+  对策：要求两名不同仲裁员 24h 内确认，
+  同一人重复投票不计数，单人确认不放款
+end note
+
+note right of MU07
+  T-04 / SR-14、SR-15 输出转义
+  对策：模板自动转义、禁用 |safe，
+  响应头 CSP default-src 'self'
+end note
+
+note right of MU08
+  T-16 / SR-18 防枚举
+  对策：订单主键 UUIDv4，
+  无权限与不存在统一返回 403
+end note
+
+note right of MU09
+  T-17 / SR-19 下单频控
+  对策：单用户 1 分钟 10 次限流，
+  超时 15 分钟自动释放冻结额度
+end note
+
+note right of MU10
+  T-11 / SR-05、SR-17 不可抵赖
+  对策：审计日志 append-only，
+  无删除接口，审计员只读
+end note
+
+note right of MU11
+  T-03 / SR-08 回调幂等
+  对策：idempotency_key 唯一索引，
+  重复投递返回 200 duplicate 但不重复记账
 end note
 @enduml
