@@ -51,3 +51,26 @@ docker compose up -d --wait db
 打开 [本地健康检查页](http://127.0.0.1:8000/health/)。页面同时显示 `Django: OK` 和 `PostgreSQL: OK` 即表示应用能够连接数据库。默认端口被占用时，运行 `python manage.py runserver 8010`，然后打开 [8010 端口的健康检查页](http://127.0.0.1:8010/health/)。如果数据库检查失败，在工程子目录运行 `docker compose ps` 和 `docker compose logs db` 查看状态。
 
 .env.example 中的示例值仅供本机开发。个人配置保存在 .env 中。结束开发时按 Ctrl+C 停止 Django，再执行 `docker compose stop db` 停止数据库。
+
+### 创建样例商品（订单联调用）
+
+商品模型在 `campus-trade/catalog/models.py` 的 `Product`。订单下单时服务端按商品 ID 读取这里的 `price` 与 `seller`，请求体里的金额会被忽略。
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | 自增整数 | 主键，即接口里的 `product_id` |
+| `seller` | 外键 → 用户 | 卖家；有商品时不能删除该用户 |
+| `title` | 字符串，≤100 | 标题 |
+| `description` | 文本，≤2000，可为空 | 描述；按原文保存，页面渲染时自动转义 |
+| `price` | Decimal(10, 2)，必须 > 0 | 挂牌价，订单金额的唯一来源 |
+| `condition` | `new` / `like_new` / `light_wear` / `heavy_wear` / `damaged` | 成色 |
+| `status` | `on_sale`（在售，默认）/ `delisted`（已下架） | 列表与下单只接受在售商品 |
+| `created_at`、`updated_at` | 时间 | 发布时间、更新时间 |
+
+完成 `migrate` 后，在工程目录创建一件样例商品（默认 30.00 元）。卖家账号需已存在；本机还没有测试账号时可加 `--create-seller`，它会创建一个不可登录、没有任何角色的普通用户。
+
+```powershell
+.\.venv\Scripts\python.exe manage.py create_sample_product --seller seller_a --create-seller
+```
+
+按商品 ID 取卖家与挂牌价：`Product.objects.get(pk=<商品ID>)`，读取 `.price` 与 `.seller`。
