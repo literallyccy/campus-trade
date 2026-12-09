@@ -28,6 +28,7 @@ def health(request):
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('health/', health, name='health'),
+    path('api/orders/', include('orders.urls')),
     path('', include('accounts.urls')),  # /login/、/logout/
     path('', include('catalog.urls')),  # /（商品列表）
 ]
