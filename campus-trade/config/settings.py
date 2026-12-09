@@ -114,6 +114,8 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
+# 登录页地址：未登录用户访问需登录的页面时，框架会重定向到此处并附带 next 参数。
+LOGIN_URL = 'accounts:login'
 # 登录成功后的默认跳转目标。商品列表（C2）将挂在站点根路径；
 # 带 next 参数的登录仍以 next 为准（框架已做站外地址防护）。
 LOGIN_REDIRECT_URL = '/'

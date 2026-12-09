@@ -10,6 +10,7 @@
   <strong>校园二手担保交易平台</strong>
   {% if user.is_authenticated %}
     <span>当前用户：{{ user.username }}</span>
+    <a href="{% url 'catalog:product-create' %}">发布商品</a>
     <form method="post" action="{% url 'accounts:logout' %}">
       {% csrf_token %}
       <button type="submit">登出</button>

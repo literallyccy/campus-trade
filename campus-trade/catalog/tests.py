@@ -8,7 +8,7 @@ from django.core.management.base import CommandError
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -211,3 +211,98 @@ class ProductListTests(TestCase):
             self.client.get(self.url)
         selects = [q["sql"] for q in context.captured_queries if q["sql"].lstrip().upper().startswith("SELECT")]
         self.assertEqual(len(selects), 2, selects)  # 1 次计数 + 1 次分页查询
+
+
+class ProductCreateTests(TestCase):
+    def setUp(self):
+        self.user = make_seller("seller_a")
+        self.url = reverse("catalog:product-create")
+        self.valid = {
+            "title": "机械键盘",
+            "price": "30.00",
+            "condition": Product.Condition.LIKE_NEW,
+            "description": "几乎全新",
+        }
+
+    def test_anonymous_is_redirected_to_login(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, f"/login/?next={self.url}")
+
+    def test_logged_in_get_renders_form_with_csrf_and_no_identity_fields(self):
+        self.client.force_login(self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="csrfmiddlewaretoken"')
+        for field in ("title", "price", "description", "condition"):
+            self.assertContains(response, f'name="{field}"')
+        self.assertNotContains(response, 'name="seller"')
+        self.assertNotContains(response, 'name="status"')
+
+    def test_valid_post_creates_on_sale_product_for_current_user(self):
+        self.client.force_login(self.user)
+        response = self.client.post(self.url, self.valid)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse("catalog:product-list"))
+        product = Product.objects.get()
+        self.assertEqual(product.seller, self.user)
+        self.assertEqual(product.status, Product.Status.ON_SALE)
+        self.assertEqual(product.price, Decimal("30.00"))
+        self.assertContains(self.client.get(reverse("catalog:product-list")), "机械键盘")
+
+    def test_request_body_cannot_set_seller_or_status(self):
+        other = make_seller("seller_b")
+        self.client.force_login(self.user)
+        response = self.client.post(
+            self.url, {**self.valid, "seller": other.pk, "status": Product.Status.DELISTED}
+        )
+
+        self.assertEqual(response.status_code, 302)
+        product = Product.objects.get()
+        self.assertEqual(product.seller, self.user)
+        self.assertEqual(product.status, Product.Status.ON_SALE)
+
+    def test_non_numeric_price_returns_form_error_not_500(self):
+        self.client.force_login(self.user)
+        response = self.client.post(self.url, {**self.valid, "price": "abc"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "errorlist")
+        self.assertEqual(Product.objects.count(), 0)
+
+    def test_invalid_values_are_rejected_without_writing(self):
+        self.client.force_login(self.user)
+        cases = {
+            "price-zero": {**self.valid, "price": "0"},
+            "price-negative": {**self.valid, "price": "-5"},
+            "price-three-decimals": {**self.valid, "price": "1.234"},
+            "condition-invalid": {**self.valid, "condition": "not-a-choice"},
+            "title-empty": {**self.valid, "title": ""},
+            "title-too-long": {**self.valid, "title": "x" * 101},
+            "description-too-long": {**self.valid, "description": "d" * 2001},
+        }
+        for name, data in cases.items():
+            with self.subTest(case=name):
+                response = self.client.post(self.url, data)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "errorlist")
+        self.assertEqual(Product.objects.count(), 0)
+
+    def test_script_in_description_is_shown_as_text_on_list_page(self):
+        self.client.force_login(self.user)
+        payload = "<script>alert(1)</script>"
+        response = self.client.post(self.url, {**self.valid, "description": payload})
+
+        self.assertEqual(response.status_code, 302)
+        listing = self.client.get(reverse("catalog:product-list"))
+        self.assertNotContains(listing, payload)
+        self.assertContains(listing, "&lt;script&gt;alert(1)&lt;/script&gt;")
+
+    def test_post_without_csrf_token_is_rejected(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        response = client.post(self.url, self.valid)
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Product.objects.count(), 0)
