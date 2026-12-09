@@ -1,0 +1,95 @@
+"""账户模型：资金托管的基础。
+
+设计要点（对应 A2-5 / SR-11）：
+    不变式  available + frozen == total
+三笔钱的含义：
+    available  买家此刻真能拿来下单的钱
+    frozen     已经下过单、被平台托管住、还没放款给卖家的钱
+    total      这个人在平台上的总资产（对账用，应当永远等于前两者之和）
+"""
+from decimal import Decimal
+
+from django.conf import settings
+from django.db import models
+
+
+class InsufficientBalance(Exception):
+    """可用余额不足，或变更后出现负数。"""
+
+
+class InvariantViolation(Exception):
+    """余额不变式被破坏：available + frozen != total。"""
+
+
+class Account(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='account',
+        verbose_name='用户',
+    )
+    available = models.DecimalField('可用余额', max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    frozen = models.DecimalField('冻结余额', max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    total = models.DecimalField('总资产', max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    updated_at = models.DateTimeField('更新时间', auto_now=True)
+
+    class Meta:
+        verbose_name = '账户'
+        verbose_name_plural = '账户'
+
+    def __str__(self):
+        return f'{self.user} 可用={self.available} 冻结={self.frozen} 总额={self.total}'
+
+    # ------------------------------------------------------------------
+    # 余额变更：唯一入口
+    # ------------------------------------------------------------------
+    def move(self, *, available=Decimal('0'), frozen=Decimal('0'), total=Decimal('0')):
+        """按增量变更余额，并在写库前校验不变式。
+
+        所有改钱的地方都必须走这里，不要在外面直接 `account.available -= x`。
+        原因：散落各处的赋值没法统一校验，一旦某处漏了校验，
+        不动式被破坏也不会有人发现，直到对账时才发现差钱。
+
+        注意：本方法**不负责**开事务和加行锁，那是调用方（settlement / order_flow）的事。
+        典型的并发写法见 orders/services/settlement.py。
+        """
+        self.available += Decimal(available)
+        self.frozen += Decimal(frozen)
+        self.total += Decimal(total)
+
+        if self.available < 0:
+            raise InsufficientBalance(f'可用余额不足：{self.available}')
+        if self.frozen < 0:
+            raise InsufficientBalance(f'冻结余额为负：{self.frozen}')
+
+        self.check_invariant()
+
+    def check_invariant(self):
+        """available + frozen 必须恒等于 total，否则整个账户模型就失去了对账意义。"""
+        if self.available + self.frozen != self.total:
+            raise InvariantViolation(
+                f'余额不变式被破坏：{self.available} + {self.frozen} != {self.total}'
+            )
+
+    # ------------------------------------------------------------------
+    # 三种典型动作，给业务层直接调用
+    # ------------------------------------------------------------------
+    def freeze(self, amount):
+        """下单：可用 -> 冻结，总额不变。"""
+        self.move(available=-amount, frozen=amount)
+
+    def unfreeze(self, amount):
+        """取消订单 / 超时释放：冻结 -> 可用，总额不变。"""
+        self.move(available=amount, frozen=-amount)
+
+    def deposit(self, amount):
+        """充值：可用与总额同时增加。"""
+        self.move(available=amount, total=amount)
+
+    def settle_out(self, amount):
+        """放款给卖家：冻结减少，总额减少（钱离开这个账户）。"""
+        self.move(frozen=-amount, total=-amount)
+
+    def receive(self, amount):
+        """收款：可用与总额同时增加。"""
+        self.move(available=amount, total=amount)
