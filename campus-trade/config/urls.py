@@ -29,4 +29,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('health/', health, name='health'),
     path('', include('accounts.urls')),  # /login/、/logout/
+    path('', include('catalog.urls')),  # /（商品列表）
 ]

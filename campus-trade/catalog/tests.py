@@ -6,9 +6,12 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import ProtectedError
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
+from django.utils import timezone
 
 from catalog.models import Product
 
@@ -132,3 +135,79 @@ class CreateSampleProductTests(TestCase):
         with self.assertRaises(CommandError):
             self.run_command(seller="seller_a", condition="not-a-choice")
         self.assertEqual(Product.objects.count(), 0)
+
+
+class ProductListTests(TestCase):
+    def setUp(self):
+        self.seller = make_seller("seller_a")
+        self.url = reverse("catalog:product-list")
+
+    def test_lists_only_on_sale_products_newest_first(self):
+        make_product(self.seller, title="older", price=Decimal("30.00"))
+        make_product(self.seller, title="newer", price=Decimal("12.50"))
+        make_product(self.seller, title="delisted-item", status=Product.Status.DELISTED)
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "newer")
+        self.assertContains(response, "older")
+        self.assertNotContains(response, "delisted-item")
+        self.assertLess(
+            response.content.index(b"newer"), response.content.index(b"older")
+        )
+
+    def test_shows_price_with_two_decimals_seller_and_local_time(self):
+        product = make_product(self.seller, price=Decimal("12.50"))
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "12.50")
+        self.assertContains(response, "seller_a")
+        expected_time = timezone.localtime(product.created_at).strftime("%Y-%m-%d %H:%M")
+        self.assertContains(response, expected_time)
+
+    def test_empty_state_when_no_products(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "暂时没有在售商品")
+        self.assertNotContains(response, "Traceback")
+
+    def test_html_in_title_is_escaped(self):
+        make_product(self.seller, title="<script>alert(1)</script>")
+
+        response = self.client.get(self.url)
+
+        self.assertNotContains(response, "<script>alert(1)</script>")
+        self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
+
+    def test_invalid_page_parameter_returns_404_not_500(self):
+        make_product(self.seller, title="only-item")
+        self.assertEqual(self.client.get(self.url, {"page": 1}).status_code, 200)
+        for bad in ("abc", "-1", "0", "999999"):
+            with self.subTest(page=bad):
+                response = self.client.get(self.url, {"page": bad})
+                self.assertEqual(response.status_code, 404)
+
+    def test_pagination_limits_page_size(self):
+        for i in range(25):
+            make_product(self.seller, title=f"item-{i:02d}")
+
+        first = self.client.get(self.url)
+        second = self.client.get(self.url, {"page": 2})
+
+        self.assertEqual(len(first.context["products"]), 20)
+        self.assertEqual(len(second.context["products"]), 5)
+        self.assertContains(second, "item-04")  # 第 2 页按发布时间倒序包含最早的 5 件
+        self.assertNotContains(second, "item-24")
+
+    def test_seller_is_fetched_without_per_row_queries(self):
+        for i in range(5):
+            make_product(self.seller, title=f"item-{i}")
+
+        # 只统计 SELECT：ATOMIC_REQUESTS 为每个请求额外发出 SAVEPOINT/RELEASE 语句，不属于业务查询。
+        with CaptureQueriesContext(connection) as context:
+            self.client.get(self.url)
+        selects = [q["sql"] for q in context.captured_queries if q["sql"].lstrip().upper().startswith("SELECT")]
+        self.assertEqual(len(selects), 2, selects)  # 1 次计数 + 1 次分页查询
