@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}登录 · 校园二手担保交易平台{% endblock %}
+
+{% block content %}
+<h1>登录</h1>
+<form method="post" action="{% url 'accounts:login' %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {{ form.as_p }}
+  <button type="submit">登录</button>
+</form>
+{% endblock %}
