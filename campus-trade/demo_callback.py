@@ -165,7 +165,7 @@ def main():
         order.refresh_from_db()
         print(f'  第 {i} 次 -> HTTP {code} {body}')
         print(f'         订单 {order.status} | {balances(buyer_acc, seller_acc)}')
-    print(f'  回调记录条数 {PaymentCallback.objects.count()}（同一 nonce 只落一行）')
+    print(f'  回调记录条数 {PaymentCallback.objects.filter(order=order).count()}（同一 nonce 只落一行）')
     print('  结论：重复投递不再产生副作用，且回调不动任何余额\n')
 
     step('第 4 步：卖家发货')
@@ -189,6 +189,7 @@ def main():
     print('  结论：终态没有出口，放款不会重复\n')
 
     step('附：幂等键跨订单复用')
+    product = Product.objects.create(seller=seller, title='第二件演示商品', price=product.price, condition=product.condition)
     code, body = api(buyer_client, 'post', ORDERS_URL, {'product_id': str(product.id)})
     if code == 201:
         other = Order.objects.get(id=body['id'])

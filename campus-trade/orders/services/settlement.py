@@ -46,6 +46,8 @@ def settle(order_id, actor) -> Order:
 
     amount = order.amount_snapshot
 
+    # 样例商品及普通卖家可能尚未开户；在同一结算事务内建立零余额账户。
+    Account.objects.get_or_create(user_id=order.seller_id)
     account_ids = sorted([order.buyer_id, order.seller_id])
     locked = {
         account.user_id: account

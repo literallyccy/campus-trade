@@ -58,7 +58,7 @@ def create_order(*, buyer, product_id, claimed_amount=None) -> Order:
     except (Product.DoesNotExist, ValueError, TypeError):
         raise ProductNotFound(f'商品不存在：{product_id}')
 
-    if product.status != Product.Status.ON_SALE:
+    if product.status != Product.Status.ON_SALE or Order.objects.filter(product=product).exists():
         raise ProductUnavailable(f'商品 {product.id} 已下架，不能下单')
 
     # 2. 锁住买家账户行，再校验余额
@@ -79,11 +79,14 @@ def create_order(*, buyer, product_id, claimed_amount=None) -> Order:
 
     # 3. 生成订单：金额取自商品快照，请求体里的 claimed_amount 不参与任何计算
     order = Order.objects.create(
+        product=product,
         buyer=buyer,
         seller=product.seller,
         amount_snapshot=amount,
         status=OrderStatus.PENDING_PAYMENT,
     )
+    product.status = Product.Status.DELISTED
+    product.save(update_fields=["status"])
     return order
 
 

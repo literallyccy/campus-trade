@@ -31,6 +31,8 @@ class OrderStatus(models.TextChoices):
 
 class Order(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # 每条挂牌对应一件实物；历史订单没有可可靠回填的商品 ID。
+    product = models.OneToOneField("catalog.Product", null=True, on_delete=models.PROTECT, related_name="order")
     buyer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
         related_name='orders_as_buyer', verbose_name='买家',
