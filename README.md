@@ -46,11 +46,24 @@ docker compose up -d --wait db
 .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-如果系统提示找不到 `py`，且 `python --version` 能显示已安装的 Python 3 版本，可改用 `python -m venv .venv` 创建虚拟环境。
+如果系统提示找不到 `py`，且 `python --version` 能显示已安装的 Python 3 版本，可改用 `python -m venv .venv` 创建虚拟环境。如果 `python` 指向 MSYS2 等非标准构建而创建失败，请改用标准 CPython 的完整路径，例如 `C:\Python313\python.exe -m venv .venv`。
 
 打开 [本地健康检查页](http://127.0.0.1:8000/health/)。页面同时显示 `Django: OK` 和 `PostgreSQL: OK` 即表示应用能够连接数据库。默认端口被占用时，运行 `python manage.py runserver 8010`，然后打开 [8010 端口的健康检查页](http://127.0.0.1:8010/health/)。如果数据库检查失败，在工程子目录运行 `docker compose ps` 和 `docker compose logs db` 查看状态。
 
+登录页在 [http://127.0.0.1:8000/login/](http://127.0.0.1:8000/login/)。登录需要一个可用的账号，可以先用 `python manage.py createsuperuser` 临时创建，或使用测试同学提供的测试账号。
+
 .env.example 中的示例值仅供本机开发。个人配置保存在 .env 中。结束开发时按 Ctrl+C 停止 Django，再执行 `docker compose stop db` 停止数据库。
+
+### 拉取不到 PostgreSQL 镜像时
+
+`docker compose up` 需要本机有 `postgres:16-alpine` 镜像。如果提示连接 `registry-1.docker.io` 失败，可以从镜像加速站拉取同一份官方镜像后再打上标签：
+
+```sh
+docker pull docker.m.daocloud.io/library/postgres:16-alpine
+docker tag docker.m.daocloud.io/library/postgres:16-alpine postgres:16-alpine
+```
+
+也可以在 Docker Desktop 的 Settings → Docker Engine 中加入 `"registry-mirrors": ["https://docker.m.daocloud.io"]` 后重启，之后 `docker compose up` 会直接通过加速站拉取。
 
 ### 创建样例商品（订单联调用）
 
