@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}发布商品 · 校园二手担保交易平台{% endblock %}
+
+{% block content %}
+<h1>发布商品</h1>
+<form method="post" action="{% url 'catalog:product-create' %}">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">发布</button>
+</form>
+{% endblock %}
