@@ -4,6 +4,15 @@
 
 {% block content %}
 <h1>在售商品</h1>
+<form method="get" action="{% url 'catalog:product-list' %}" role="search">
+  <label for="search-input">搜索</label>
+  <input type="search" id="search-input" name="q" maxlength="100" value="{{ query }}">
+  <button type="submit">搜索</button>
+  {% if query %}<a href="{% url 'catalog:product-list' %}">清除</a>{% endif %}
+</form>
+{% if query %}
+  <p>关键词“{{ query }}”的搜索结果：{{ page_obj.paginator.count }} 件</p>
+{% endif %}
 {% if products %}
   <table>
     <thead>
@@ -12,7 +21,7 @@
     <tbody>
       {% for product in products %}
         <tr>
-          <td>{{ product.title }}</td>
+          <td><a href="{% url 'catalog:product-detail' product.pk %}">{{ product.title }}</a></td>
           <td>{{ product.price }}</td>
           <td>{{ product.description|truncatechars:40 }}</td>
           <td>{{ product.seller.username }}</td>
@@ -23,11 +32,13 @@
   </table>
   {% if is_paginated %}
     <nav class="pagination">
-      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">上一页</a>{% endif %}
+      {% if page_obj.has_previous %}<a href="?{% if query %}q={{ query|urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">上一页</a>{% endif %}
       <span>第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页</span>
-      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">下一页</a>{% endif %}
+      {% if page_obj.has_next %}<a href="?{% if query %}q={{ query|urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">下一页</a>{% endif %}
     </nav>
   {% endif %}
+{% elif query %}
+  <p class="empty">没有找到匹配“{{ query }}”的在售商品。</p>
 {% else %}
   <p class="empty">暂时没有在售商品。</p>
 {% endif %}
