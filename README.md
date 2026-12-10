@@ -65,6 +65,10 @@ docker tag docker.m.daocloud.io/library/postgres:16-alpine postgres:16-alpine
 
 也可以在 Docker Desktop 的 Settings → Docker Engine 中加入 `"registry-mirrors": ["https://docker.m.daocloud.io"]` 后重启，之后 `docker compose up` 会直接通过加速站拉取。
 
+### 安全响应头
+
+所有页面都带 `Content-Security-Policy: default-src 'self'`（安全需求 SR-15），只允许加载本站资源。因此页面中不要写内联脚本或内联样式：脚本放在应用目录的 `static/` 下并用 `{% static %}` 引用，样式放到外部 CSS 文件。权限不足、请求被拒绝和页面不存在时使用项目自己的 `templates/403*.html`、`404.html`、`500.html`；开发模式（`DJANGO_DEBUG=True`）下的 404 仍由 Django 调试页显示。
+
 ### 创建样例商品（订单联调用）
 
 商品模型在 `campus-trade/catalog/models.py` 的 `Product`。订单下单时服务端按商品 ID 读取这里的 `price` 与 `seller`，请求体里的金额会被忽略。

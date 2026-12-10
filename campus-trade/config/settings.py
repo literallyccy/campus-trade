@@ -47,10 +47,13 @@ INSTALLED_APPS = [
     'accounts',
     'orders',
     'catalog',
+    'core',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # 内容安全策略（SR-15）：默认只允许同源资源，阻止内联脚本执行。
+    'core.middleware.csp.ContentSecurityPolicyMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -160,3 +163,13 @@ PAYMENT_GATEWAY_SECRET = os.environ.get('PAYMENT_GATEWAY_SECRET', '')
 # 回调时间戳允许的偏移（秒）。超出这个窗口的报文一律拒绝，
 # 目的是让攻击者拿到旧报文后没法一直重放。
 PAYMENT_CALLBACK_TOLERANCE = int(os.environ.get('PAYMENT_CALLBACK_TOLERANCE', '300'))
+
+# ---------------------------------------------------------------------------
+# 内容安全策略（SR-15 / T-04）
+# ---------------------------------------------------------------------------
+# 项目页面不使用内联脚本与内联样式，脚本与样式均从本站加载，因此可以采用
+# 最严格的 default-src 'self'。base-uri / form-action 限制 <base> 与表单只能
+# 指向本站，frame-ancestors 'none' 禁止被其他站点嵌入。
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)
