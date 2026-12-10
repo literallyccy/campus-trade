@@ -3,10 +3,12 @@
 venv/
 env/
 
-# 环境变量与密钥：绝不进仓库
+# 环境变量与密钥：绝不进仓库（.env.production 等派生文件同样忽略，只保留 *.example 模板）
 .env
+.env.*
 *.env.local
 !*.env.example
+!.env.*.example
 
 # Python
 __pycache__/
