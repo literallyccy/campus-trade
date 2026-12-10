@@ -1,5 +1,6 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
+from django.db.models import Q
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, ListView, TemplateView
 
@@ -8,12 +9,17 @@ from orders.models import Order
 from .forms import ProductForm
 from .models import Product
 
+# 搜索关键词的最大长度，与页面输入框的 maxlength 一致。
+SEARCH_MAX_LENGTH = 100
+
 
 class ProductListView(ListView):
-    """在售商品列表（公开页面，无需登录）。
+    """在售商品列表（公开页面，无需登录），支持按关键词搜索。
 
     - 只查询 status=on_sale 的商品，已下架商品不对外展示；
     - select_related 预取卖家，避免逐行查询；
+    - 搜索只通过 ORM 的 icontains 完成，参数由框架转义，不拼接 SQL，
+      % 和 _ 等 LIKE 通配符也会被转义成普通字符（SEC: T-15 SR-16）；
     - 字段由模板自动转义，不做任何 HTML 拼接（SEC: T-04 SR-14）。
     """
 
@@ -23,6 +29,22 @@ class ProductListView(ListView):
     queryset = (
         Product.objects.filter(status=Product.Status.ON_SALE).select_related("seller")
     )
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        raw_query = self.request.GET.get("q", "")
+        # 去掉首尾空白并截断到最大长度，超长输入不会导致错误。
+        self.query = raw_query.strip()[:SEARCH_MAX_LENGTH]
+        if self.query:
+            queryset = queryset.filter(
+                Q(title__icontains=self.query) | Q(description__icontains=self.query)
+            )
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["query"] = self.query
+        return context
 
 
 class ProductDetailView(DetailView):

@@ -50,7 +50,7 @@ docker compose up -d --wait db
 
 打开 [本地健康检查页](http://127.0.0.1:8000/health/)。页面同时显示 `Django: OK` 和 `PostgreSQL: OK` 即表示应用能够连接数据库。默认端口被占用时，运行 `python manage.py runserver 8010`，然后打开 [8010 端口的健康检查页](http://127.0.0.1:8010/health/)。如果数据库检查失败，在工程子目录运行 `docker compose ps` 和 `docker compose logs db` 查看状态。
 
-首页 http://127.0.0.1:8000/ 显示在售商品列表（无需登录）；登录后可在 http://127.0.0.1:8000/products/new/ 发布商品。点击列表中的商品可进入商品详情页下单（下单调用 `/api/orders/`，成功后跳转到订单详情页 `/orders/<订单号>/`；买家需要先用 `python manage.py init_balance <用户名> 100.00` 初始化余额）。登录页在 [http://127.0.0.1:8000/login/](http://127.0.0.1:8000/login/)。登录需要一个可用的账号，可以先用 `python manage.py createsuperuser` 临时创建，或使用测试同学提供的测试账号。
+首页 http://127.0.0.1:8000/ 显示在售商品列表（无需登录），支持按标题和描述搜索关键词；登录后可在 http://127.0.0.1:8000/products/new/ 发布商品。点击列表中的商品可进入商品详情页下单（下单调用 `/api/orders/`，成功后跳转到订单详情页 `/orders/<订单号>/`；买家需要先用 `python manage.py init_balance <用户名> 100.00` 初始化余额）。登录页在 [http://127.0.0.1:8000/login/](http://127.0.0.1:8000/login/)。登录需要一个可用的账号，可以先用 `python manage.py createsuperuser` 临时创建，或使用测试同学提供的测试账号。
 
 .env.example 中的示例值仅供本机开发。个人配置保存在 .env 中。结束开发时按 Ctrl+C 停止 Django，再执行 `docker compose stop db` 停止数据库。
 

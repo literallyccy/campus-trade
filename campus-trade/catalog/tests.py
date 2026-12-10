@@ -433,3 +433,81 @@ class OrderPageTests(TestCase):
 
     def test_order_script_is_available_as_static_file(self):
         self.assertIsNotNone(finders.find("catalog/js/order.js"))
+
+
+class ProductSearchTests(TestCase):
+    def setUp(self):
+        self.seller = make_seller("seller_a")
+        self.url = reverse("catalog:product-list")
+        make_product(self.seller, title="Mechanical Keyboard", description="blue switches")
+        make_product(self.seller, title="Classical Guitar", description="nylon strings")
+
+    def search(self, query):
+        return self.client.get(self.url, {"q": query})
+
+    def listed_titles(self, response):
+        return [product.title for product in response.context["products"]]
+
+    def test_search_matches_title_and_description_case_insensitively(self):
+        self.assertEqual(self.listed_titles(self.search("KEYBOARD")), ["Mechanical Keyboard"])
+        self.assertEqual(self.listed_titles(self.search("nylon")), ["Classical Guitar"])
+
+    def test_empty_or_whitespace_query_lists_everything(self):
+        for query in ("", "   "):
+            with self.subTest(query=query):
+                response = self.search(query)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(len(self.listed_titles(response)), 2)
+
+    def test_sql_injection_payloads_return_no_products_and_leave_data_intact(self):
+        payloads = [
+            "' OR 1=1 --",
+            "' OR '1'='1",
+            "'; DROP TABLE catalog_product; --",
+            "\" OR \"\"=\"",
+            "%' UNION SELECT NULL --",
+        ]
+        for payload in payloads:
+            with self.subTest(payload=payload):
+                response = self.search(payload)
+                self.assertEqual(response.status_code, 200)  # 无 500
+                self.assertEqual(self.listed_titles(response), [])  # 注入串没有扩大结果集
+        self.assertEqual(Product.objects.count(), 2)  # 表与数据完好
+
+    def test_like_wildcards_are_treated_as_literal_characters(self):
+        make_product(self.seller, title="100% new cable")
+        make_product(self.seller, title="under_score item")
+
+        self.assertEqual(self.listed_titles(self.search("%")), ["100% new cable"])
+        self.assertEqual(self.listed_titles(self.search("_")), ["under_score item"])
+
+    def test_search_only_covers_on_sale_products(self):
+        make_product(self.seller, title="Keyboard (delisted)", status=Product.Status.DELISTED)
+
+        self.assertEqual(self.listed_titles(self.search("keyboard")), ["Mechanical Keyboard"])
+
+    def test_search_results_are_escaped(self):
+        make_product(self.seller, title="<script>alert(1)</script>")
+
+        response = self.search("<script>")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "<script>alert(1)</script>")
+        self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
+
+    def test_overlong_query_is_truncated_without_error(self):
+        response = self.search("k" * 500)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["query"]), 100)
+
+    def test_pagination_links_keep_the_search_query(self):
+        for i in range(21):
+            make_product(self.seller, title=f"Keyboard variant {i:02d}")
+        first = self.search("variant")
+
+        self.assertEqual(len(first.context["products"]), 20)
+        self.assertContains(first, 'q=variant&page=2')
+        second = self.client.get(self.url, {"q": "variant", "page": 2})
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(len(second.context["products"]), 1)  # 21 件商品，第 2 页 1 件
