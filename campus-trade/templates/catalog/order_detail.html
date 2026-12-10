@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}订单详情 · 校园二手担保交易平台{% endblock %}
+
+{% block content %}
+<h1>订单详情</h1>
+<section id="order-detail" data-api-url="{% url 'orders:order_detail' order_id %}">
+  <p id="order-loading">正在加载订单……</p>
+  <p id="order-message" role="alert" hidden></p>
+  <dl id="order-data" hidden>
+    <dt>订单号</dt><dd id="order-id"></dd>
+    <dt>状态</dt><dd id="order-status"></dd>
+    <dt>金额</dt><dd><span id="order-amount"></span> 元</dd>
+    <dt>买家</dt><dd id="order-buyer"></dd>
+    <dt>卖家</dt><dd id="order-seller"></dd>
+    <dt>创建时间</dt><dd id="order-created"></dd>
+  </dl>
+</section>
+<script src="{% static 'catalog/js/order.js' %}" defer></script>
+{% endblock %}

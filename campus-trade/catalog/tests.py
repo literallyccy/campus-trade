@@ -1,8 +1,12 @@
 from datetime import timedelta
 from decimal import Decimal
+import json
 from io import StringIO
+import re
+import uuid
 
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.core.exceptions import ValidationError
@@ -14,8 +18,12 @@ from django.urls import reverse
 from django.utils import timezone
 
 from catalog.models import Product
+from orders.models import Order
 
 User = get_user_model()
+
+INLINE_SCRIPT = re.compile(rb"<script(?![^>]*\bsrc=)[^>]*>", re.I)
+CSRF_META = re.compile(r'name="csrf-token" content="([^"]+)"')
 
 
 def make_seller(username="seller_a"):
@@ -306,3 +314,122 @@ class ProductCreateTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
         self.assertEqual(Product.objects.count(), 0)
+
+
+class ProductDetailTests(TestCase):
+    def setUp(self):
+        self.seller = make_seller("seller_a")
+        self.product = make_product(self.seller)
+        self.url = reverse("catalog:product-detail", args=[self.product.pk])
+
+    def test_shows_full_fields_and_escapes_description(self):
+        self.product.description = "<script>alert(1)</script>"
+        self.product.save(update_fields=["description"])
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "30.00")
+        self.assertContains(response, "几乎全新")
+        self.assertContains(response, "seller_a")
+        self.assertNotContains(response, "<script>alert(1)</script>")
+        self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
+        self.assertIsNone(INLINE_SCRIPT.search(response.content))
+
+    def test_anonymous_sees_login_link_instead_of_order_button(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'id="place-order"')
+        self.assertContains(response, f'href="/login/?next={self.url}"')
+
+    def test_logged_in_buyer_sees_order_button_and_script(self):
+        buyer = make_seller("buyer_a")
+        self.client.force_login(buyer)
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, f'id="place-order" data-product-id="{self.product.pk}"')
+        self.assertContains(response, "csrf-token")
+        self.assertContains(response, "catalog/js/order.js")
+        self.assertIsNone(INLINE_SCRIPT.search(response.content))
+
+    def test_seller_does_not_see_order_button_for_own_product(self):
+        self.client.force_login(self.seller)
+
+        response = self.client.get(self.url)
+
+        self.assertNotContains(response, 'id="place-order"')
+        self.assertContains(response, "这是您发布的商品")
+
+    def test_delisted_product_has_no_order_button(self):
+        self.product.status = Product.Status.DELISTED
+        self.product.save(update_fields=["status"])
+        self.client.force_login(make_seller("buyer_a"))
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'id="place-order"')
+        self.assertContains(response, "该商品已下架")
+
+    def test_already_ordered_product_has_no_order_button(self):
+        buyer = make_seller("buyer_a")
+        Order.objects.create(product=self.product, buyer=buyer, seller=self.seller,
+                             amount_snapshot=self.product.price)
+        self.client.force_login(make_seller("buyer_b"))
+
+        response = self.client.get(self.url)
+
+        self.assertNotContains(response, 'id="place-order"')
+        self.assertContains(response, "该商品已被下单")
+
+    def test_missing_product_returns_404(self):
+        self.assertEqual(self.client.get("/products/999999/").status_code, 404)
+
+    def test_page_csrf_token_works_for_order_api_end_to_end(self):
+        """页面脚本依赖的机制：meta 中的令牌可通过 X-CSRFToken 头提交 JSON 下单。"""
+        buyer = make_seller("buyer_a")
+        call_command("init_balance", "buyer_a", "100.00")
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(buyer)
+        page = client.get(self.url)
+        token = CSRF_META.search(page.content.decode()).group(1)
+        payload = json.dumps({"product_id": self.product.pk})
+
+        denied = client.post("/api/orders/", data=payload, content_type="application/json")
+        self.assertEqual(denied.status_code, 403)
+        self.assertEqual(Order.objects.count(), 0)
+
+        created = client.post("/api/orders/", data=payload, content_type="application/json",
+                              HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(created.status_code, 201)
+        order_id = created.json()["id"]
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.status, Product.Status.DELISTED)
+
+        self.assertEqual(client.get(f"/orders/{order_id}/").status_code, 200)
+
+
+class OrderPageTests(TestCase):
+    def setUp(self):
+        self.order_id = uuid.uuid4()
+        self.url = reverse("catalog:order-page", args=[self.order_id])
+
+    def test_anonymous_is_redirected_to_login(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, f"/login/?next={self.url}")
+
+    def test_logged_in_gets_shell_with_api_url_and_no_inline_script(self):
+        self.client.force_login(make_seller("buyer_a"))
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, f'data-api-url="/api/orders/{self.order_id}/"')
+        self.assertContains(response, "catalog/js/order.js")
+        self.assertIsNone(INLINE_SCRIPT.search(response.content))
+
+    def test_order_script_is_available_as_static_file(self):
+        self.assertIsNotNone(finders.find("catalog/js/order.js"))

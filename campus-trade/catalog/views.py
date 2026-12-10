@@ -1,7 +1,9 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, ListView
+from django.views.generic import CreateView, DetailView, ListView, TemplateView
+
+from orders.models import Order
 
 from .forms import ProductForm
 from .models import Product
@@ -23,6 +25,31 @@ class ProductListView(ListView):
     )
 
 
+class ProductDetailView(DetailView):
+    """商品详情（公开页面）。
+
+    "下单"按钮只对已登录、非卖家本人、且商品在售未被下单的访问者显示；
+    这只是界面提示，真正的金额校验、余额冻结与状态判断在订单接口完成（SR-06）。
+    """
+
+    model = Product
+    context_object_name = "product"
+    template_name = "catalog/product_detail.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        product = self.object
+        user = self.request.user
+        context["already_ordered"] = Order.objects.filter(product=product).exists()
+        context["can_order"] = (
+            product.status == Product.Status.ON_SALE
+            and not context["already_ordered"]
+            and user.is_authenticated
+            and product.seller_id != user.pk
+        )
+        return context
+
+
 class ProductCreateView(LoginRequiredMixin, CreateView):
     """发布商品（需登录）。
 
@@ -39,3 +66,18 @@ class ProductCreateView(LoginRequiredMixin, CreateView):
         form.instance.seller = self.request.user
         messages.success(self.request, "商品已发布。")
         return super().form_valid(form)
+
+
+class OrderPageView(LoginRequiredMixin, TemplateView):
+    """订单详情页的外壳。
+
+    页面本身不查询订单：数据由同源脚本调用订单接口获取，对象级权限（SR-03）
+    只在订单接口一处实施，这里不复制判定逻辑。
+    """
+
+    template_name = "catalog/order_detail.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["order_id"] = kwargs["order_id"]
+        return context
