@@ -72,7 +72,7 @@
             goToLogin();
             return;
           }
-          if (result.status === 403) {
+          if (result.status === 403 && result.data.error !== "own_product") {
             orderError.textContent = "页面已过期或没有权限，请刷新后重试。";
             return;
           }

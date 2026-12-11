@@ -41,6 +41,10 @@ class ProductUnavailable(Exception):
     """商品已下架，上层映射为 409。"""
 
 
+class OwnProduct(Exception):
+    """卖家不能购买自己的商品。"""
+
+
 class BalanceTooLow(Exception):
     """可用余额不足，上层映射为 400。"""
 
@@ -57,6 +61,9 @@ def create_order(*, buyer, product_id, claimed_amount=None) -> Order:
         product = Product.objects.select_for_update().get(pk=product_id)
     except (Product.DoesNotExist, ValueError, TypeError):
         raise ProductNotFound(f'商品不存在：{product_id}')
+
+    if product.seller_id == buyer.pk:
+        raise OwnProduct
 
     if product.status != Product.Status.ON_SALE or Order.objects.filter(product=product).exists():
         raise ProductUnavailable(f'商品 {product.id} 已下架，不能下单')

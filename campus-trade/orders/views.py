@@ -18,6 +18,7 @@ from orders.services.order_flow import IllegalTransition as FlowIllegalTransitio
 from orders.services.order_flow import transition
 from orders.services.ordering import (
     BalanceTooLow,
+    OwnProduct,
     ProductNotFound,
     ProductUnavailable,
     create_order,
@@ -77,8 +78,10 @@ def order_create(request):
         return JsonResponse({'error': 'product_not_found', 'detail': str(exc)}, status=404)
     except ProductUnavailable as exc:
         return JsonResponse({'error': 'product_unavailable', 'detail': str(exc)}, status=409)
-    except BalanceTooLow as exc:
-        return JsonResponse({'error': 'insufficient_balance', 'detail': str(exc)}, status=400)
+    except OwnProduct:
+        return JsonResponse({'error': 'own_product', 'detail': '不能购买自己发布的商品'}, status=403)
+    except BalanceTooLow:
+        return JsonResponse({'error': 'insufficient_balance', 'detail': '可用余额不足'}, status=400)
 
     account = request.user.account
     return JsonResponse({

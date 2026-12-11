@@ -96,7 +96,7 @@ class CreateOrderTests(TestCase):
         resp = self._place()
 
         self.assertEqual(resp.status_code, 400)
-        self.assertEqual(resp.json()['error'], 'insufficient_balance')
+        self.assertEqual(resp.json(), {'error': 'insufficient_balance', 'detail': '可用余额不足'})
         self.assertEqual(Order.objects.filter(buyer=self.buyer).count(), 0)
 
         self.buyer_acc.refresh_from_db()
@@ -133,18 +133,19 @@ class CreateOrderTests(TestCase):
         self.assertEqual(resp.status_code, 400)
         self.assertEqual(resp.json()['error'], 'invalid_request')
 
-    def test_buyer_cannot_order_own_product_is_not_special_cased(self):
-        """自买自卖不在本次范围内，但至少不能因此崩掉：按普通下单处理。
-
-        卖家账户在 setUp 里已建好且余额为 0，所以这里是余额不足。
-        接口约定没有禁止自买自卖，这条用例只是把"当前行为"钉住，
-        将来若加禁止规则，这个用例就该改成断言 403。
-        """
-        own = _make_product(self.seller, price='5.00', title='卖家自己的商品')
+    def test_seller_cannot_buy_own_product_even_with_sufficient_balance(self):
+        account = self.seller.account
+        account.deposit(Decimal('100.00'))
+        account.save()
         self.client.force_login(self.seller)
-        resp = self._place({'product_id': own.id})
-        self.assertEqual(resp.status_code, 400)
-        self.assertEqual(resp.json()['error'], 'insufficient_balance')
+        response = self._place()
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json()['error'], 'own_product')
+        account.refresh_from_db()
+        self.product.refresh_from_db()
+        self.assertEqual((account.available, account.frozen, account.total), (100, 0, 100))
+        self.assertEqual(self.product.status, Product.Status.ON_SALE)
+        self.assertFalse(Order.objects.exists())
 
 
 class ConcurrentCreateOrderTests(TransactionTestCase):
