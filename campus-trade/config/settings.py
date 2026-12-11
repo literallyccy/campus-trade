@@ -32,6 +32,12 @@ if not SECRET_KEY:
 
 DEBUG = env_bool('DJANGO_DEBUG', False)
 
+# 运行环境：development（默认）或 production。生产环境强制 HTTPS 与安全 Cookie，
+# 并禁止开启 DEBUG——宁可启动失败，也不带调试模式对外服务。
+IS_PRODUCTION = os.environ.get('DJANGO_ENV', 'development').lower() == 'production'
+if IS_PRODUCTION and DEBUG:
+    raise RuntimeError('生产环境（DJANGO_ENV=production）不允许 DJANGO_DEBUG=True')
+
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if h.strip()]
 
 
@@ -47,10 +53,13 @@ INSTALLED_APPS = [
     'accounts',
     'orders',
     'catalog',
+    'core',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # 内容安全策略（SR-15）：默认只允许同源资源，阻止内联脚本执行。
+    'core.middleware.csp.ContentSecurityPolicyMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -68,6 +77,7 @@ TEMPLATES = [
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
+                'django.template.context_processors.csrf',
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
@@ -122,10 +132,42 @@ LOGIN_REDIRECT_URL = '/'
 # 登出后回到登录页；未设置时框架会渲染自带的"已登出"页面而不是跳转。
 LOGOUT_REDIRECT_URL = 'accounts:login'
 
-# 会话 Cookie：HttpOnly 与 SameSite=Lax 为 Django 5 默认值，此处显式写出以便审计。
-# Secure 标志在启用 HTTPS 的生产配置中开启（SR-20，W5）。
+# ---------------------------------------------------------------------------
+# 会话与传输安全（SR-20 / T-18）
+# ---------------------------------------------------------------------------
+# Cookie：HttpOnly 防止脚本读取会话；SameSite=Lax 缓解跨站请求自动携带会话。
+# CSRF Cookie 同样设为 HttpOnly：页面脚本从 <meta name="csrf-token"> 读取令牌，不依赖该 Cookie。
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_HTTPONLY = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'DENY'
+
+if IS_PRODUCTION:
+    # 生产环境（HTTPS 终止于 Nginx 等反向代理）：
+    #   - HTTP 请求一律重定向到 HTTPS；
+    #   - 会话与 CSRF Cookie 仅通过 HTTPS 发送；
+    #   - HSTS：一年内浏览器对本站强制使用 HTTPS。
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '31536000'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    # preload 指令只有在域名提交到浏览器预加载列表后才生效，且对域名几乎不可逆；
+    # 本机/IP 部署不受影响。正式域名不需要时设置 DJANGO_HSTS_PRELOAD=0。
+    SECURE_HSTS_PRELOAD = env_bool('DJANGO_HSTS_PRELOAD', True)
+    SECURE_PROXY_SSL_HEADER = None
+    if env_bool('DJANGO_BEHIND_PROXY', False):
+        # 仅当确有反向代理且代理会覆盖该请求头时启用，否则客户端可伪造"已加密"标记。
+        SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+else:
+    # 开发环境使用本机 HTTP：不强制 HTTPS，Cookie 不带 Secure（否则无法登录）。
+    SECURE_SSL_REDIRECT = False
+    SESSION_COOKIE_SECURE = False
+    CSRF_COOKIE_SECURE = False
+    SECURE_HSTS_SECONDS = 0
+    SECURE_PROXY_SSL_HEADER = None
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
@@ -159,3 +201,13 @@ PAYMENT_GATEWAY_SECRET = os.environ.get('PAYMENT_GATEWAY_SECRET', '')
 # 回调时间戳允许的偏移（秒）。超出这个窗口的报文一律拒绝，
 # 目的是让攻击者拿到旧报文后没法一直重放。
 PAYMENT_CALLBACK_TOLERANCE = int(os.environ.get('PAYMENT_CALLBACK_TOLERANCE', '300'))
+
+# ---------------------------------------------------------------------------
+# 内容安全策略（SR-15 / T-04）
+# ---------------------------------------------------------------------------
+# 项目页面不使用内联脚本与内联样式，脚本与样式均从本站加载，因此可以采用
+# 最严格的 default-src 'self'。base-uri / form-action 限制 <base> 与表单只能
+# 指向本站，frame-ancestors 'none' 禁止被其他站点嵌入。
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)

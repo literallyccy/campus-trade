@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ product.title }} · 校园二手担保交易平台{% endblock %}
+
+{% block content %}
+<h1>{{ product.title }}</h1>
+<dl>
+  <dt>价格</dt><dd>{{ product.price }} 元</dd>
+  <dt>成色</dt><dd>{{ product.get_condition_display }}</dd>
+  <dt>状态</dt><dd>{{ product.get_status_display }}</dd>
+  <dt>卖家</dt><dd>{{ product.seller.username }}</dd>
+  <dt>发布时间</dt><dd>{{ product.created_at|date:"Y-m-d H:i" }}</dd>
+</dl>
+<h2>商品描述</h2>
+<p>{{ product.description|linebreaksbr }}</p>
+
+{% if can_order %}
+  <button type="button" id="place-order" data-product-id="{{ product.pk }}">下单（冻结 {{ product.price }} 元）</button>
+  <p id="order-error" role="alert"></p>
+{% elif not user.is_authenticated %}
+  <p><a href="{% url 'accounts:login' %}?next={{ request.path }}">登录后下单</a></p>
+{% elif already_ordered %}
+  <p>该商品已被下单。</p>
+{% elif product.status != 'on_sale' %}
+  <p>该商品已下架。</p>
+{% elif product.seller_id == user.pk %}
+  <p>这是您发布的商品，不能自己下单。</p>
+{% endif %}
+{% if can_order %}
+  <script src="{% static 'catalog/js/order.js' %}" defer></script>
+{% endif %}
+{% endblock %}
