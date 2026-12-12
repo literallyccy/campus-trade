@@ -20,6 +20,9 @@ __pycache__/
 staticfiles/
 media/
 
+# 部署用的自签证书与私钥（只保存在本机）
+campus-trade/deploy/certs/
+
 # 课程素材与压缩包（不属于小组产出，体积大）
 extracted/
 *.zip
