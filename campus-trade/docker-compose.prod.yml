@@ -1,0 +1,66 @@
+# 生产部署：PostgreSQL + Gunicorn 应用容器 + Nginx（HTTPS）。
+# 与开发用的 docker-compose.yml 使用不同的项目名，互不影响。
+# 用法（在 campus-trade 目录）：
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#   docker compose -f docker-compose.prod.yml --env-file .env.production run --rm web python manage.py migrate
+name: campus-trade-prod
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    # 口令来自 .env.production；不对宿主机开放端口，只有同一网络内的 web 容器可达。
+    env_file: .env.production
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+
+  web:
+    build:
+      context: .
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    env_file: .env.production
+    environment:
+      POSTGRES_HOST: db
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # 只在容器网络内暴露 8000，宿主机无法直接访问，外部流量必须经过 Nginx。
+    expose:
+      - "8000"
+    volumes:
+      - static_volume:/app/staticfiles
+    security_opt:
+      - no-new-privileges:true
+    networks: [internal]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+      - static_volume:/app/staticfiles:ro
+    security_opt:
+      - no-new-privileges:true
+    networks: [internal]
+
+volumes:
+  pgdata_prod:
+  static_volume:
+
+networks:
+  internal:
