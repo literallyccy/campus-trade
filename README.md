@@ -69,6 +69,10 @@ docker tag docker.m.daocloud.io/library/postgres:16-alpine postgres:16-alpine
 
 所有页面都带 `Content-Security-Policy: default-src 'self'`（安全需求 SR-15），只允许加载本站资源。因此页面中不要写内联脚本或内联样式：脚本放在应用目录的 `static/` 下并用 `{% static %}` 引用，样式放到外部 CSS 文件。权限不足、请求被拒绝和页面不存在时使用项目自己的 `templates/403*.html`、`404.html`、`500.html`；开发模式（`DJANGO_DEBUG=True`）下的 404 仍由 Django 调试页显示。
 
+### 部署
+
+生产环境使用 Docker Compose 运行 Nginx（HTTPS）、Gunicorn 与 PostgreSQL，步骤、配置清单、验证、备份、回滚与密钥轮换见[部署手册](docs/部署手册.md)。生产配置模板为 `campus-trade/.env.production.example`，复制为 `.env.production` 填写后使用；该文件与证书私钥均不会进入仓库。
+
 ### 创建样例商品（订单联调用）
 
 商品模型在 `campus-trade/catalog/models.py` 的 `Product`。订单下单时服务端按商品 ID 读取这里的 `price` 与 `seller`，请求体里的金额会被忽略。
