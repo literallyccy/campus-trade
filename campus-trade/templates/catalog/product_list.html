@@ -2,77 +2,56 @@
 {% load static %}
 {% block title %}在售商品 · 校园二手担保交易平台{% endblock %}
 
+{% block extra_head %}{% include "catalog/transition_head.html" %}{% endblock %}
 {% block content %}
 <section class="hero">
-  <div>
-    <span class="kicker">CAMPUS TRADE / 担保交易</span>
-    <h1 class="display">
-      {% if query %}搜索{% else %}校园{% endif %}<br>
-      <span class="mark">{% if query %}{{ query }}{% else %}集市{% endif %}</span>
-    </h1>
+  <div class="market-title">
+    <h1 class="display">校园<span class="mark">集市</span></h1>
+    <svg class="exchange-print" viewBox="0 0 144 72" aria-hidden="true">
+      <path d="M0 36 36 0v19h36v34H36v19Z"/>
+      <path fill="currentColor" d="M144 36 108 0v19H72v34h36v19Z"/>
+      <path stroke="white" stroke-width="4" d="M49 53 63 19m-4 34 14-34m-4 34 14-34m-4 34 14-34"/>
+    </svg>
   </div>
 
   <div class="hero-side">
-    <div class="tally">
-      <div>
-        <b>{{ page_obj.paginator.count }}</b>
-        <span>在售商品</span>
-      </div>
-      {% if is_paginated %}
-      <div>
-        <b>{{ page_obj.number }}<span class="of">/{{ page_obj.paginator.num_pages }}</span></b>
-        <span>当前页</span>
-      </div>
-      {% endif %}
-    </div>
-
     <form method="get" action="{% url 'catalog:product-list' %}" role="search" class="search">
       <label for="search-input" class="label search-label">找</label>
-      <input type="search" id="search-input" name="q" maxlength="100" value="{{ query }}">
+      {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+      <input placeholder="搜索商品" type="search" id="search-input" name="q" maxlength="100" value="{{ query }}">
       <button type="submit">搜索<span class="arw" aria-hidden="true">→</span></button>
-      {% if query %}<a class="clear" href="{% url 'catalog:product-list' %}">清除</a>{% endif %}
+      {% if query %}<a class="clear" href="{% url 'catalog:product-list' %}{% if category %}?category={{ category }}{% endif %}">清除</a>{% endif %}
     </form>
   </div>
 </section>
 
-{% if not query and page_obj.number == 1 %}
-<nav class="discover" aria-label="按关键词逛集市">
-  <a class="tile" href="?q=书#goods">
-    <img src="{% static 'catalog/photos/library.jpg' %}" alt="" width="1000" height="600">
-    <span>
-      <span>
-        <span class="no">搜索「书」</span>
-        找本书读
-      </span>
-      <b class="arw" aria-hidden="true">↗</b>
-    </span>
-  </a>
-  <a class="tile" href="?q=车#goods">
-    <img src="{% static 'catalog/photos/bicycle.jpg' %}" alt="" width="640" height="400">
-    <span>
-      <span>
-        <span class="no">搜索「车」</span>
-        校园骑行
-      </span>
-      <b class="arw" aria-hidden="true">↗</b>
-    </span>
-  </a>
-  <a class="tile" href="?q=耳机#goods">
-    <img src="{% static 'catalog/photos/headphones.jpg' %}" alt="" width="640" height="400">
-    <span>
-      <span>
-        <span class="no">搜索「耳机」</span>
-        逛逛耳机
-      </span>
-      <b class="arw" aria-hidden="true">↗</b>
-    </span>
-  </a>
+<nav class="aisles" aria-label="商品分类" id="categories">
+  {% for code, name in categories %}
+    <a data-category="{{ code }}" href="{% url 'catalog:product-list' %}?{% if query %}q={{ query|urlencode }}&amp;{% endif %}category={{ code }}#categories"{% if code == category %} aria-current="page"{% endif %}>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><use href="{% static 'catalog/categories.svg' %}#{{ code|default:'all' }}"></use></svg>
+      {{ name }}
+    </a>
+  {% endfor %}
+  <span class="aisle-marker" aria-hidden="true" hidden></span>
 </nav>
-{% endif %}
+
+<div id="market-results">
 
 <div class="section-head" id="goods">
-  <h2 class="h2">{% if query %}“{{ query }}”的结果{% else %}在售商品{% endif %}</h2>
-  <span class="label">{{ page_obj.paginator.count }} 件</span>
+  <h2 class="h2" aria-live="polite">{% if query %}“{{ query }}”的结果{% else %}{{ category_name }}{% endif %}</h2>
+  <div class="view-tools">
+    <span class="label">{{ page_obj.paginator.count }} 件</span>
+    {% if products %}
+    <div class="view-switch" role="group" aria-label="商品显示模式" hidden>
+      <button type="button" data-mode="grid" aria-pressed="false" aria-label="图片模式" title="图片模式">
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h7v7H1zM10 1h7v7h-7zM1 10h7v7H1zM10 10h7v7h-7z"/></svg>图片
+      </button>
+      <button type="button" data-mode="list" aria-pressed="true" aria-label="列表模式" title="列表模式">
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 2h3v3H1zM6 2h11v3H6zM1 8h3v3H1zM6 8h11v3H6zM1 14h3v3H1zM6 14h11v3H6z"/></svg>列表
+      </button>
+    </div>
+    {% endif %}
+  </div>
 </div>
 
 {% if products %}
@@ -81,7 +60,7 @@
       <li class="row" data-href="{% url 'catalog:product-detail' product.pk %}">
         <div class="row-thumb">
           {% if product.photo %}
-            <img src="{{ product.photo.url }}" alt="" loading="lazy">
+            <img src="{{ product.photo.url }}" alt="" {% if forloop.counter <= 4 %}loading="eager"{% else %}loading="lazy"{% endif %}>
           {% else %}
             <span class="none">无<br>照片</span>
           {% endif %}
@@ -106,11 +85,11 @@
   {% if is_paginated %}
     <nav class="pager" aria-label="翻页">
       {% if page_obj.has_previous %}
-        <a href="?{% if query %}q={{ query|urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">← 上一页</a>
+        <a href="?{% if category %}category={{ category }}&amp;{% endif %}{% if query %}q={{ query|urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">← 上一页</a>
       {% endif %}
       <span class="now">第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页</span>
       {% if page_obj.has_next %}
-        <a href="?{% if query %}q={{ query|urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">下一页 →</a>
+        <a href="?{% if category %}category={{ category }}&amp;{% endif %}{% if query %}q={{ query|urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">下一页 →</a>
       {% endif %}
     </nav>
   {% endif %}
@@ -125,7 +104,8 @@
   <div class="empty">
     <span class="label">暂无商品</span>
     <p class="big">暂时没有在售商品</p>
-    <p class="muted">{% if user.is_authenticated %}<a class="u-under" href="{% url 'catalog:product-create' %}">发布第一件闲置</a>。{% else %}登录后可以发布第一件闲置。{% endif %}</p>
+    <p class="muted">{% if category %}<a href="/">查看全部商品</a>{% elif user.is_authenticated %}<a class="u-under" href="{% url 'catalog:product-create' %}">发布第一件闲置</a>。{% else %}登录后可以发布第一件闲置。{% endif %}</p>
   </div>
 {% endif %}
+</div>
 {% endblock %}

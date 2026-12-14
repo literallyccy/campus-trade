@@ -6,6 +6,8 @@
   <title>{% block title %}校园二手担保交易平台{% endblock %}</title>
   <meta name="csrf-token" content="{{ csrf_token }}">
   <link rel="stylesheet" href="{% static 'catalog/layout.css' %}">
+  <script src="{% static 'catalog/js/transition.js' %}"></script>
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
 
@@ -21,7 +23,12 @@
       {% if user.is_authenticated %}
         <a href="{% url 'catalog:product-create' %}"
            {% if request.resolver_match.view_name == 'catalog:product-create' %}aria-current="page"{% endif %}>发布</a>
-        <span class="who">{{ user.username }}</span>
+        <a class="who" href="{% url 'accounts:mine' %}" aria-label="{{ user.username }} 的个人中心"
+           {% if request.resolver_match.view_name == 'accounts:mine' %}aria-current="page"{% endif %}>
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="10" cy="6" r="3.5"/><path d="M3 18a7 6 0 0 1 14 0"/>
+          </svg><span>{{ user.username }}</span>
+        </a>
         <form method="post" action="{% url 'accounts:logout' %}">
           {% csrf_token %}
           <button type="submit">登出</button>
@@ -47,14 +54,6 @@
     {% block content %}{% endblock %}
   </div>
 </main>
-
-<footer class="site-footer">
-  <div class="wrap foot-grid">
-    <div><b>校园二手担保交易平台</b>资金托管，确认收货后才放款</div>
-    <div><b>交易流程</b>下单冻结 · 支付确认 · 卖家发货 · 买家收货</div>
-    <div><b>安全开发课程作业</b>Django · PostgreSQL · 四人协作</div>
-  </div>
-</footer>
 
 <script src="{% static 'catalog/js/ui.js' %}" defer></script>
 {% block scripts %}{% endblock %}

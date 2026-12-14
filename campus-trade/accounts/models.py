@@ -93,3 +93,9 @@ class Account(models.Model):
     def receive(self, amount):
         """收款：可用与总额同时增加。"""
         self.move(available=amount, total=amount)
+
+
+class LoginFailures(models.Model):
+    identity = models.CharField(max_length=64, primary_key=True)
+    failures = models.PositiveSmallIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True)

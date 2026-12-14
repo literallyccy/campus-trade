@@ -1,0 +1,177 @@
+/* 登录与发布表单共用基线、按钮和反馈 */
+.entry-form {--ease:cubic-bezier(.23,1,.32,1);--alert:#bd2013;min-width:0}
+.entry-form [hidden] {display:none!important}
+.entry-form input,.entry-form textarea,.entry-form select,.quality,.drop-zone {scroll-margin-top:120px}
+.entry-field {min-width:0}
+.entry-field label,.quality legend {
+  display:block;font-size:14px;font-weight:650;letter-spacing:.015em;line-height:1.5;
+  padding:0;margin:0 0 6px;transition:color 140ms ease;
+}
+.entry-field label small {margin-left:6px;color:var(--grey);font-size:12px;font-weight:400}
+.entry-field:focus-within label,.quality:focus-within legend {color:var(--alert)}
+.stroke {display:flex;align-items:center;position:relative;border-bottom:1px solid var(--ink)}
+.stroke::after {
+  content:"";position:absolute;inset:auto 0 -1px;height:2px;
+  transform:scaleX(0);background:var(--signal);transform-origin:left;
+  transition:transform 230ms var(--ease);
+}
+.stroke:focus-within::after,.stroke:has([aria-invalid=true])::after {transform:scaleX(1)}
+.entry-form .stroke input:not([type="hidden"]),.entry-form .stroke select {
+  border:0;outline:none;min-width:0;padding:10px 0 11px;line-height:1.5;
+}
+.entry-form input::placeholder,.entry-form textarea::placeholder {color:#797975}
+.entry-form .stroke select {padding-right:30px;cursor:pointer}
+.entry-form .stroke input:focus-visible,.entry-form textarea:focus-visible {outline:none}
+.entry-form .commit {
+  border:none;justify-content:space-between;padding:0 21px;min-height:58px;
+  font-size:16px;width:100%;transition:transform 100ms ease;
+}
+.commit b {font-size:24px;font-weight:400;transition:transform .22s var(--ease)}
+.commit:hover b {transform:translateX(4px)}
+.publish .commit:hover b {transform:translate(3px,-3px)}
+.commit:active {transform:scale(.988)}
+.entry-form .commit[disabled] {opacity:.8}
+.commit[disabled] b {font-size:0;width:18px;height:18px;border:2px solid white;border-right-color:transparent;border-radius:50%;animation:roll .65s linear infinite}
+@keyframes roll {to{transform:rotate(360deg)}}
+.browse {display:inline-flex;align-items:center;gap:8px;font-size:14px;transition:color 140ms}
+.browse span {font:20px/1 var(--sans);transition:transform .2s ease}
+.browse:hover {color:var(--signal)}
+.browse:hover span {transform:translate(2px,-2px)}
+.entry-form .errorlist,.form-alert,.field-tip {color:var(--alert);font-size:14px;line-height:1.55}
+.form-alert,.entry-form .errorlist.nonfield {border-left:3px solid var(--signal);padding-left:12px;margin:0}
+.field-tip {display:block;margin-top:5px;font-size:12px}
+
+/* 登录 */
+.sign-in {
+  display:grid;place-items:center;
+  min-height:calc(100svh - 208px);
+  padding:clamp(12px,4vh,52px) 0 clamp(20px,8vh,90px);
+}
+.login-fields {width:min(100%,432px);display:grid;gap:23px}
+.login-fields h1,.publish-heading h1 {
+  font-weight:790;font-size:clamp(50px,5.2vw,70px);letter-spacing:-.055em;line-height:1.16;margin:0;
+}
+.login-fields h1 {margin-bottom:15px}
+.login-fields h1 span {color:var(--signal)}
+.login-fields .stroke {align-items:end}
+.login-fields .stroke input:not([type="hidden"]) {font-size:19px;padding:25px 0 9px}
+.login-fields .stroke label {
+  position:absolute;top:0;left:0;font-size:14px;line-height:20px;color:var(--ink);
+  font-weight:550;transform-origin:left;cursor:text;
+  transition:transform .2s var(--ease),color .18s ease;
+}
+.login-fields .stroke input:placeholder-shown:not(:focus)+label {
+  color:var(--grey);font-weight:400;transform:translateY(26px) scale(1.22);
+}
+.login-fields .stroke input:focus+label {color:var(--alert)}
+.login-fields .commit {margin-top:17px}
+.login-fields .browse {justify-self:center;color:var(--grey);padding:6px 10px;margin-top:-7px}
+.login-fields .browse:hover {color:var(--signal)}
+#reveal {border:0;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;background:none;color:var(--grey);padding:0;flex:none}
+#reveal:hover,#reveal[aria-pressed=true] {color:var(--ink)}
+.eye-line {stroke-dasharray:28;transition:stroke-dashoffset 180ms ease}
+#reveal[aria-pressed=true] .eye-line {stroke-dashoffset:28}
+
+/* 卖家编辑器 */
+.publish-heading {display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+.publish-heading h1 {font-size:clamp(40px,4.2vw,62px)}
+.publish-heading h1 span {color:var(--signal)}
+.publish-heading .browse:hover span {transform:translateX(-4px)}
+.publish {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);
+  align-items:start;gap:clamp(36px,5vw,72px);
+}
+.photo-column {min-width:0;position:sticky;top:96px}
+.drop-zone {
+  position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;
+  grid-template:minmax(0,1fr)/minmax(0,1fr);aspect-ratio:6/5;background:var(--wash);
+  transition:background 180ms,box-shadow 160ms;
+}
+.drop-zone::before {
+  content:"";position:absolute;inset:18px;pointer-events:none;
+  --tick:linear-gradient(var(--ink),var(--ink));
+  background:var(--tick) left top,var(--tick) right top,var(--tick) left bottom,var(--tick) right bottom,
+             var(--tick) left top,var(--tick) right top,var(--tick) left bottom,var(--tick) right bottom;
+  background-size:18px 2px,18px 2px,18px 2px,18px 2px,2px 18px,2px 18px,2px 18px,2px 18px;
+  background-repeat:no-repeat;transition:transform 220ms var(--ease);
+}
+.drop-zone:hover::before,.drop-zone.dragging::before {transform:scale(.97)}
+.drop-zone:has(canvas:not([hidden]))::before {display:none}
+.drop-zone:focus-within,.drop-zone.dragging {box-shadow:inset 0 0 0 3px var(--signal)}
+.drop-zone.dragging {background:#fff1ef}
+.drop-zone input[type=file] {position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#photo-prompt {display:grid;justify-items:center;gap:7px;text-align:center}
+.landscape {width:clamp(104px,13vw,172px);margin-bottom:18px}
+.landscape circle {transition:transform .32s var(--ease)}
+.drop-zone:hover .landscape circle,.drop-zone.dragging .landscape circle {transform:translate(-16px,-5px)}
+#photo-prompt strong {font-size:17px;letter-spacing:.01em}
+#photo-prompt strong span {color:var(--signal)}
+#photo-help {font-size:13px;color:var(--grey)}
+#photo-preview {width:100%;height:100%;object-fit:contain}
+#replace-photo {position:absolute;bottom:14px;right:14px;padding:7px 12px;background:#fff;color:var(--ink);font-size:13px;font-weight:600}
+.photo-controls {display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--grey);font-size:13px;margin-top:8px}
+#clear-photo {border:0;background:transparent;color:var(--alert);cursor:pointer;flex:none;font:inherit;padding:4px 0}
+#photo-feedback {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#photo-feedback.invalid {color:var(--alert);white-space:normal}
+.preview-line {display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:12px}
+.preview-line strong {font-size:19px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.preview-line small {display:block;color:var(--grey);font-size:13px;margin-top:4px}
+#preview-price {font-size:24px;font-weight:750;letter-spacing:-.04em;white-space:nowrap;color:var(--signal)}
+.publish-fields {display:grid;gap:23px;border-top:3px solid var(--ink);padding-top:18px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.field-pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.price-input span {font-size:17px;margin-right:9px}
+.price-input input {font-weight:650}
+.quality {padding:0;margin:0;min-width:0;border:none}
+.quality legend {margin-bottom:11px}
+.choices {display:flex;gap:6px;flex-wrap:wrap}
+.choices label {position:relative;cursor:pointer}
+.choices input[type=radio] {position:absolute;inset:0;opacity:0;margin:0;height:100%;cursor:pointer}
+.choices span {display:block;font-size:13px;padding:10px clamp(8px,1vw,14px);background:var(--wash);transition:background-color 140ms,color 140ms}
+.choices label:hover span {background:#e7e7e2}
+.choices input:checked+span {color:white;background:var(--ink)}
+.choices input:focus-visible+span {outline:2px solid var(--signal);outline-offset:2px}
+.details-field {position:relative}
+.details-field label {margin-bottom:10px}
+.details-field textarea {display:block;border:1px solid var(--hair);min-height:100px;padding:12px;font-size:15px;line-height:1.55}
+.details-field textarea:focus {border-color:var(--signal)}
+#description-count {position:absolute;right:0;top:2px;font:12px var(--mono);color:var(--grey)}
+
+@media(prefers-reduced-motion:no-preference) {
+  @keyframes lift-form {from {opacity:0;transform:translateY(8px)}}
+  @keyframes photo-in {from {opacity:.25;transform:scale(.98)}}
+  .login-fields,.publish-heading,.publish-fields,.photo-column {animation:lift-form 260ms ease-out backwards}
+  .publish-fields {animation-delay:55ms}
+  .preview-line,#photo-preview:not([hidden]) {animation:photo-in 190ms ease-out}
+}
+@media(max-width:920px) {
+
+  .publish {grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:30px}
+  .field-pair {gap:16px}
+  #photo-help {font-size:12px}
+  .publish-fields {gap:18px}
+  .choices span {padding:10px}
+}
+@media(max-width:730px) {
+  .sign-in {min-height:0;padding:clamp(40px,9svh,90px) 8px 20px}
+  .login-fields {gap:20px}
+  .login-fields h1 {font-size:clamp(42px,12vw,52px);margin-bottom:14px}
+  .publish {grid-template-columns:minmax(0,1fr);gap:18px}
+  .publish-heading {margin-bottom:18px}
+  .publish-heading h1 {font-size:36px}
+  .photo-column {position:static}
+  .drop-zone {aspect-ratio:1.8;max-height:300px}
+  .drop-zone::before {inset:12px}
+  .landscape {width:82px;margin-bottom:2px}
+  #photo-prompt {gap:4px}
+  #photo-prompt strong {font-size:15px}
+  .preview-line {padding-top:5px}
+  #preview-price {font-size:19px}
+  .preview-line strong {font-size:16px}
+  .publish-fields {padding-top:14px;gap:16px}
+  .details-field textarea {font-size:16px}
+  .choices {display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+  .choices label {grid-column:span 2}
+  .choices label:nth-child(n+4) {grid-column:span 3}
+  .choices span {text-align:center;padding:11px 1px;font-size:clamp(12px,3.3vw,14px)}
+  .publish .commit {min-height:52px}
+}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}我的集市 · {{ user.username }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'catalog/me.css' %}">{% endblock %}
+{% block content %}
+<div id="personal" data-owner="{{ user.pk }}">
+  <header class="my-intro">
+    <h1>我的<span>集市</span></h1>
+    <dl class="balances">
+      <div><dt>可用余额</dt><dd><small>¥</small>{{ wallet.available|default_if_none:"0.00"|default:"0.00" }}</dd></div>
+      <div><dt>冻结金额</dt><dd><small>¥</small>{{ wallet.frozen|default_if_none:"0.00"|default:"0.00" }}</dd></div>
+    </dl>
+  </header>
+  <nav class="my-tabs" aria-label="交易记录">
+    {% for key, label, count in tabs %}
+      <a data-local href="?tab={{ key }}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}<span>{{ count }}</span></a>
+    {% endfor %}
+  </nav>
+  <div class="my-body">
+    <div class="my-toolbar">
+      <nav class="filters" aria-label="筛选状态">
+        {% for key,label in filters %}
+          <a data-local href="?tab={{ tab }}&amp;state={{ key }}"{% if key == state %} aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+      {% if tab == 'posts' %}<a class="post-new" href="{% url 'catalog:product-create' %}">＋ 发布闲置</a>{% endif %}
+    </div>
+    <ol class="records">
+      {% for row in page %}
+        {% if tab == 'posts' %}
+          {% include 'catalog/record.html' with item=row %}
+        {% else %}
+          {% include 'catalog/record.html' with item=row.product %}
+        {% endif %}
+      {% empty %}
+        <li class="none-yet">
+          <svg viewBox="0 0 92 56" aria-hidden="true"><path d="M0 8h40v40H0z"/><circle cx="64" cy="28" r="27" fill="var(--signal)"/><path fill="white" d="m28 16 14 12-14 12V16zM65 16 51 28l14 12V16z"/></svg>
+          {% if state %}
+            <h2>没有符合条件的记录</h2><a data-local href="?tab={{ tab }}">查看全部 ↗</a>
+          {% elif tab == 'purchases' %}
+            <h2>还没有买过商品</h2><a href="/">逛逛集市 ↗</a>
+          {% elif tab == 'sales' %}
+            <h2>还没有卖出记录</h2><a data-local href="?tab=posts">查看我的发布 ↗</a>
+          {% else %}
+            <h2>还没有发布过商品</h2><a href="{% url 'catalog:product-create' %}">发布第一件闲置 ↗</a>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+    {% if page.has_other_pages %}
+      <nav class="pager" aria-label="翻页">
+        {% if page.has_previous %}<a data-local href="?tab={{ tab }}&amp;state={{ state }}&amp;page={{ page.previous_page_number }}">← 上一页</a>{% endif %}
+        <span class="now">第 {{ page.number }} / {{ page.paginator.num_pages }} 页</span>
+        {% if page.has_next %}<a data-local href="?tab={{ tab }}&amp;state={{ state }}&amp;page={{ page.next_page_number }}">下一页 →</a>{% endif %}
+      </nav>
+    {% endif %}
+  </div>
+</div>
+<dialog id="listing-confirm" aria-labelledby="question" aria-describedby="consequence">
+  <h2 id="question"></h2>
+  <strong id="chosen"></strong>
+  <p id="consequence"></p>
+  <div class="decide">
+    <button type="button" id="keep" autofocus>取消</button>
+    <button type="button" id="accept"></button>
+  </div>
+</dialog>
+<div id="my-notice" role="status"></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'catalog/js/me.js' %}" defer></script>{% endblock %}

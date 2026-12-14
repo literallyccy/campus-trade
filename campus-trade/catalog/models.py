@@ -12,6 +12,21 @@ class Product(models.Model):
     SEC: T-02 SR-06 —— 订单金额只能从本表读取，不得信任客户端传入的价格。
     """
 
+    CATEGORIES = (
+        ('books', '图书文具'),
+        ('computer', '电脑平板'),
+        ('phone', '手机'),
+        ('sound', '音频'),
+        ('digital', '数码配件'),
+        ('ride', '骑行'),
+        ('room', '宿舍生活'),
+        ('sport', '运动'),
+        ('wear', '服饰'),
+        ('bags', '鞋包'),
+        ('other', '其他'),
+    )
+    category = models.CharField("分类", max_length=16, choices=CATEGORIES, default="other")
+
     class Condition(models.TextChoices):
         NEW = "new", "全新"
         LIKE_NEW = "like_new", "几乎全新"
@@ -22,6 +37,7 @@ class Product(models.Model):
     class Status(models.TextChoices):
         ON_SALE = "on_sale", "在售"
         DELISTED = "delisted", "已下架"
+        WITHDRAWN = "withdrawn", "已撤回"
 
     # 删除卖家前必须先处理其商品，避免订单快照失去来源。
     seller = models.ForeignKey(
@@ -32,6 +48,7 @@ class Product(models.Model):
     )
     title = models.CharField("标题", max_length=100)
     # 描述按原文保存，渲染时由模板自动转义（SEC: T-04 SR-14）。
+    photo = models.ImageField("实物照片", upload_to="products/%Y/%m/", blank=True)
     description = models.TextField("描述", blank=True, validators=[MaxLengthValidator(2000)])
     # 金额用 Decimal，禁止浮点；必须为正数，并由数据库检查约束兜底。
     price = models.DecimalField(
