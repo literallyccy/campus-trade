@@ -46,7 +46,7 @@ DEPLOY_SETTINGS = [
 
 def load_settings(env):
     """在给定环境变量下重新加载设置模块（.env 不会覆盖已存在的环境变量）。"""
-    with mock.patch.dict(os.environ, env):
+    with mock.patch.dict(os.environ, env, clear=True), mock.patch("dotenv.load_dotenv"):
         return importlib.reload(settings_module)
 
 

@@ -65,7 +65,7 @@ def create_order(*, buyer, product_id, claimed_amount=None) -> Order:
     if product.seller_id == buyer.pk:
         raise OwnProduct
 
-    if product.status != Product.Status.ON_SALE or Order.objects.filter(product=product).exists():
+    if product.status != Product.Status.ON_SALE or Order.objects.filter(product=product).exclude(status=OrderStatus.CANCELLED).exists():
         raise ProductUnavailable(f'商品 {product.id} 已下架，不能下单')
 
     # 2. 锁住买家账户行，再校验余额

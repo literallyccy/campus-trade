@@ -56,6 +56,8 @@ INSTALLED_APPS = [
     'core',
 ]
 
+AUTHENTICATION_BACKENDS = ['accounts.authentication.LockingBackend']
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     # 内容安全策略（SR-15）：默认只允许同源资源，阻止内联脚本执行。
@@ -64,6 +66,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'accounts.authentication.LoginRetryMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -185,6 +188,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 # collectstatic 的输出目录；部署时由 Nginx 直接提供，容器内挂载为共享卷。
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 

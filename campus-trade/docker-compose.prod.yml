@@ -2,7 +2,7 @@
 # 与开发用的 docker-compose.yml 使用不同的项目名，互不影响。
 # 用法（在 campus-trade 目录）：
 #   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-#   docker compose -f docker-compose.prod.yml --env-file .env.production run --rm web python manage.py migrate
+#   docker compose -f docker-compose.prod.yml --env-file .env.production exec web python manage.py showmigrations
 name: campus-trade-prod
 
 services:
@@ -21,7 +21,7 @@ services:
     networks: [internal]
 
   web:
-    build:
+    build: &app_build
       context: .
       args:
         PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
@@ -37,6 +37,23 @@ services:
       - "8000"
     volumes:
       - static_volume:/app/staticfiles
+      - media_volume:/app/media
+    security_opt:
+      - no-new-privileges:true
+    networks: [internal]
+
+  expiry:
+    build: *app_build
+    env_file: .env.production
+    environment:
+      POSTGRES_HOST: db
+    entrypoint: ["python", "manage.py", "expire_orders", "--watch"]
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
     security_opt:
       - no-new-privileges:true
     networks: [internal]
@@ -54,6 +71,7 @@ services:
       - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./deploy/certs:/etc/nginx/certs:ro
       - static_volume:/app/staticfiles:ro
+      - media_volume:/app/media:ro
     security_opt:
       - no-new-privileges:true
     networks: [internal]
@@ -61,6 +79,7 @@ services:
 volumes:
   pgdata_prod:
   static_volume:
+  media_volume:
 
 networks:
   internal:

@@ -9,6 +9,9 @@ import sys
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 
+if sys.argv[1:2] == ['gunicorn']:
+    subprocess.run([sys.executable, 'manage.py', 'migrate', '--noinput'], check=True)
+
 subprocess.run([sys.executable, "manage.py", "collectstatic", "--noinput"], check=True)
 
 if len(sys.argv) < 2:

@@ -4,30 +4,71 @@
 {% block title %}{{ product.title }} · 校园二手担保交易平台{% endblock %}
 
 {% block content %}
-<h1>{{ product.title }}</h1>
-<dl>
-  <dt>价格</dt><dd>{{ product.price }} 元</dd>
-  <dt>成色</dt><dd>{{ product.get_condition_display }}</dd>
-  <dt>状态</dt><dd>{{ product.get_status_display }}</dd>
-  <dt>卖家</dt><dd>{{ product.seller.username }}</dd>
-  <dt>发布时间</dt><dd>{{ product.created_at|date:"Y-m-d H:i" }}</dd>
-</dl>
-<h2>商品描述</h2>
-<p>{{ product.description|linebreaksbr }}</p>
+<a class="back" href="{% url 'catalog:product-list' %}"><span aria-hidden="true">←</span> 返回集市</a>
 
-{% if can_order %}
-  <button type="button" id="place-order" data-product-id="{{ product.pk }}">下单（冻结 {{ product.price }} 元）</button>
-  <p id="order-error" role="alert"></p>
-{% elif not user.is_authenticated %}
-  <p><a href="{% url 'accounts:login' %}?next={{ request.path }}">登录后下单</a></p>
-{% elif already_ordered %}
-  <p>该商品已被下单。</p>
-{% elif product.status != 'on_sale' %}
-  <p>该商品已下架。</p>
-{% elif product.seller_id == user.pk %}
-  <p>这是您发布的商品，不能自己下单。</p>
-{% endif %}
-{% if can_order %}
-  <script src="{% static 'catalog/js/order.js' %}" defer></script>
-{% endif %}
+<div class="detail">
+  <div class="detail-main">
+    <h1 class="display detail-title">{{ product.title }}</h1>
+
+    {% if product.photo %}
+      <img class="detail-photo" src="{{ product.photo.url }}" alt="{{ product.title }}的实物照片">
+    {% endif %}
+
+    <div class="detail-copy">
+      <h2 class="h2">商品描述</h2>
+      <p>{{ product.description|default:"卖家没有填写描述。"|linebreaksbr }}</p>
+    </div>
+
+    <div class="escrow">
+      <div>
+        <span class="step-no">01 / 下单</span>
+        <b>货款先冻结</b>
+        <span>下单只冻结你的可用余额，钱不会直接付给卖家。</span>
+      </div>
+      <div>
+        <span class="step-no">02 / 支付</span>
+        <b>平台代为保管</b>
+        <span>支付网关确认后订单转为已支付，款项仍在托管中。</span>
+      </div>
+      <div>
+        <span class="step-no">03 / 收货</span>
+        <b>确认后才放款</b>
+        <span>你确认收货，冻结的金额才转给卖家，且只转一次。</span>
+      </div>
+    </div>
+  </div>
+
+  <aside class="buy" aria-label="交易信息">
+    <span class="label">挂牌价</span>
+    <p class="buy-price"><span class="cur">¥</span>{{ product.price }}</p>
+
+    <dl class="spec">
+      <dt>成色</dt><dd>{{ product.get_condition_display }}</dd>
+      <dt>状态</dt><dd>{{ product.get_status_display }}</dd>
+      <dt>卖家</dt><dd>{{ product.seller.username }}</dd>
+      <dt>发布</dt><dd>{{ product.created_at|date:"Y-m-d H:i" }}</dd>
+    </dl>
+
+    {% if can_order %}
+      <button type="button" class="btn" id="place-order" data-product-id="{{ product.pk }}">
+        下单 · 冻结 {{ product.price }} 元
+      </button>
+      <p id="order-error" role="alert"></p>
+      <p class="buy-note">下单后货款进入<strong>托管</strong>，卖家发货、你确认收货之前，钱不会离开平台。</p>
+    {% elif not user.is_authenticated %}
+      <a class="btn btn-ghost" href="{% url 'accounts:login' %}?next={{ request.path }}">登录后下单</a>
+      <p class="buy-note">登录后即可按挂牌价下单，货款进入平台托管。</p>
+    {% elif already_ordered %}
+      <p class="buy-note">该商品已被下单，暂时无法重复购买。</p>
+    {% elif product.status != 'on_sale' %}
+      <p class="buy-note">该商品已下架。</p>
+    {% elif product.seller_id == user.pk %}
+      <p class="buy-note">这是您发布的商品，不能对自己下单。</p>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {% if can_order %}<script src="{% static 'catalog/js/order.js' %}" defer></script>{% endif %}
 {% endblock %}

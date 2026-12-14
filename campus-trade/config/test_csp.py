@@ -45,7 +45,7 @@ class ContentSecurityPolicyTests(TestCase):
     def test_api_response_sends_csp_header(self):
         response = self.client.get(reverse("orders:order_detail", args=[uuid.uuid4()]))
 
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, 403)
         self.assertEqual(response["Content-Security-Policy"], settings.CONTENT_SECURITY_POLICY)
 
     def test_pages_have_no_inline_scripts_or_styles(self):

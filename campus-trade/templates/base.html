@@ -1,32 +1,62 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}校园二手担保交易平台{% endblock %}</title>
   <meta name="csrf-token" content="{{ csrf_token }}">
+  <link rel="stylesheet" href="{% static 'catalog/layout.css' %}">
 </head>
 <body>
-<header>
-  <strong>校园二手担保交易平台</strong>
-  {% if user.is_authenticated %}
-    <span>当前用户：{{ user.username }}</span>
-    <a href="{% url 'catalog:product-create' %}">发布商品</a>
-    <form method="post" action="{% url 'accounts:logout' %}">
-      {% csrf_token %}
-      <button type="submit">登出</button>
-    </form>
-  {% else %}
-    <a href="{% url 'accounts:login' %}">登录</a>
-  {% endif %}
+
+<header class="site-header" id="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="{% url 'catalog:product-list' %}">
+      <span class="sq" aria-hidden="true"></span>
+      校园二手<span class="en">CAMPUS·TRADE</span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <a href="{% url 'catalog:product-list' %}"
+         {% if request.resolver_match.view_name == 'catalog:product-list' %}aria-current="page"{% endif %}>集市</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'catalog:product-create' %}"
+           {% if request.resolver_match.view_name == 'catalog:product-create' %}aria-current="page"{% endif %}>发布</a>
+        <span class="who">{{ user.username }}</span>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit">登出</button>
+        </form>
+      {% else %}
+        <a href="{% url 'accounts:login' %}"
+           {% if request.resolver_match.view_name == 'accounts:login' %}aria-current="page"{% endif %}>登录</a>
+      {% endif %}
+    </nav>
+  </div>
 </header>
+
 {% if messages %}
-  <ul class="messages">
-    {% for message in messages %}<li>{{ message }}</li>{% endfor %}
-  </ul>
+  <div class="wrap">
+    <ul class="messages">
+      {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
+    </ul>
+  </div>
 {% endif %}
+
 <main>
-  {% block content %}{% endblock %}
+  <div class="wrap">
+    {% block content %}{% endblock %}
+  </div>
 </main>
+
+<footer class="site-footer">
+  <div class="wrap foot-grid">
+    <div><b>校园二手担保交易平台</b>资金托管，确认收货后才放款</div>
+    <div><b>交易流程</b>下单冻结 · 支付确认 · 卖家发货 · 买家收货</div>
+    <div><b>安全开发课程作业</b>Django · PostgreSQL · 四人协作</div>
+  </div>
+</footer>
+
+<script src="{% static 'catalog/js/ui.js' %}" defer></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

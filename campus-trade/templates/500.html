@@ -1,11 +1,19 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>500 · 校园二手担保交易平台</title>
+  <link rel="stylesheet" href="{% static 'catalog/layout.css' %}">
 </head>
 <body>
-  <h1>服务暂时不可用</h1>
-  <p>处理请求时发生错误，请稍后重试。<a href="/">返回首页</a></p>
+<main>
+  <div class="wrap errpage">
+    <span class="label">500 / SERVER ERROR</span>
+    <p class="code">500</p>
+    <h1 class="h2">服务暂时不可用</h1>
+    <p>处理请求时发生了错误，请稍后重试。<a href="/">返回集市首页</a></p>
+  </div>
+</main>
 </body>
 </html>

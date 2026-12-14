@@ -32,7 +32,7 @@ class OrderStatus(models.TextChoices):
 class Order(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     # 每条挂牌对应一件实物；历史订单没有可可靠回填的商品 ID。
-    product = models.OneToOneField("catalog.Product", null=True, on_delete=models.PROTECT, related_name="order")
+    product = models.ForeignKey("catalog.Product", null=True, on_delete=models.PROTECT, related_name="orders")
     buyer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
         related_name='orders_as_buyer', verbose_name='买家',
@@ -54,7 +54,10 @@ class Order(models.Model):
         verbose_name = '订单'
         verbose_name_plural = '订单'
         ordering = ['-created_at']
+        constraints = [models.UniqueConstraint(fields=['product'], condition=~models.Q(status='cancelled'),
+                                               name='one_non_cancelled_order_per_product')]
         indexes = [
+            models.Index(fields=['created_at'], condition=models.Q(status='pending_payment'), name='order_pending_age'),
             models.Index(fields=['seller', 'status']),
             models.Index(fields=['buyer', 'status']),
         ]
@@ -88,3 +91,8 @@ class PaymentCallback(models.Model):
 
     def __str__(self):
         return f'回调 {self.idempotency_key[:16]}'
+
+    
+class OrderSubmissionWindow(models.Model):
+    buyer = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    timestamps = models.JSONField(default=list)

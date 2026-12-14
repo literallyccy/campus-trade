@@ -3,11 +3,34 @@
 {% block title %}登录 · 校园二手担保交易平台{% endblock %}
 
 {% block content %}
-<h1>登录</h1>
-<form method="post" action="{% url 'accounts:login' %}">
-  {% csrf_token %}
-  <input type="hidden" name="next" value="{{ next }}">
-  {{ form.as_p }}
-  <button type="submit">登录</button>
-</form>
+<div class="auth">
+  <div class="auth-aside">
+    <span class="label">登录</span>
+    <h1 class="display auth-title">进入<br><span class="mark">集市</span></h1>
+    <p>登录后可以按挂牌价下单，货款进入平台托管，确认收货后才转给卖家。</p>
+  </div>
+
+  <div class="auth-form">
+    <form method="post" action="{% url 'accounts:login' %}" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+
+      {% if request.login_retry_after %}<p role="alert">登录暂时锁定，请稍后重试。</p>{% else %}{{ form.non_field_errors }}{% endif %}
+
+      <div class="field">
+        <label for="{{ form.username.id_for_label }}">用户名</label>
+        {{ form.username }}
+        {{ form.username.errors }}
+      </div>
+
+      <div class="field">
+        <label for="{{ form.password.id_for_label }}">密码</label>
+        {{ form.password }}
+        {{ form.password.errors }}
+      </div>
+
+      <button class="btn" type="submit">登录</button>
+    </form>
+  </div>
+</div>
 {% endblock %}

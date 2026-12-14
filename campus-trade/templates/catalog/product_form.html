@@ -1,12 +1,87 @@
 {% extends "base.html" %}
-
+{% load static %}
 {% block title %}发布商品 · 校园二手担保交易平台{% endblock %}
 
 {% block content %}
-<h1>发布商品</h1>
-<form method="post" action="{% url 'catalog:product-create' %}">
+<div class="sell-head">
+  <a class="back" href="{% url 'catalog:product-list' %}"><span aria-hidden="true">←</span> 返回集市</a>
+  <h1 class="sell-title">发布闲置</h1>
+</div>
+
+<form id="sell-editor" class="sell-editor" method="post" enctype="multipart/form-data" action="{% url 'catalog:product-create' %}">
   {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">发布</button>
+
+  <div class="sell-sheet sheet">
+    {% if form.errors %}<p class="sell-warning" role="alert">请检查下方提示，再次发布。如果之前选过照片，请重新选择。</p>{% endif %}
+    {{ form.non_field_errors }}
+
+    <section aria-labelledby="photo-heading">
+      <h2 class="h2" id="photo-heading">商品照片 <small>选填</small></h2>
+      <label class="sell-upload" for="{{ form.photo.id_for_label }}">
+        <span class="sell-plus" aria-hidden="true">＋</span>
+        <strong id="upload-label">选择实物照片</strong>
+        <span id="photo-help">JPG、PNG 或 WebP，最大 5 MB</span>
+        {{ form.photo }}
+      </label>
+      {{ form.photo.errors }}
+      <div class="sell-file">
+        <span id="photo-feedback" role="status"></span>
+        <button type="button" id="clear-photo" hidden>移除照片</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="info-heading">
+      <h2 class="h2" id="info-heading">商品信息</h2>
+
+      <div class="field">
+        <label for="id_title">商品名称</label>
+        {{ form.title }}{{ form.title.errors }}
+      </div>
+
+      <div class="sell-pair">
+        <div class="field">
+          <label for="id_price">售价（元）</label>
+          {{ form.price }}{{ form.price.errors }}
+        </div>
+        <div class="field">
+          <label for="id_condition">成色</label>
+          {{ form.condition }}{{ form.condition.errors }}
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="id_description">商品描述 <small>选填</small></label>
+        {{ form.description }}{{ form.description.errors }}
+        <small class="sell-count" id="description-count"></small>
+      </div>
+    </section>
+
+    <div class="sell-submit">
+      <span>发布后会在集市公开，下单即冻结货款。<a class="mobile-preview-link" href="#preview-heading">查看预览 ↓</a></span>
+      <button class="btn" type="submit">发布商品</button>
+    </div>
+  </div>
+
+  <aside class="sell-preview" aria-labelledby="preview-heading">
+    <h2 class="h2" id="preview-heading">预览</h2>
+    <div class="sell-cover">
+      <figure id="example-photo">
+        <img src="{% static 'catalog/photos/headphones.jpg' %}" alt="">
+        <figcaption>拍摄参考 · 主体清晰入镜</figcaption>
+      </figure>
+      <canvas id="photo-preview" hidden role="img" aria-label="所选实物照片"></canvas>
+    </div>
+    <div class="sell-summary">
+      <strong id="preview-price">¥ —</strong>
+      <h3 id="preview-title">商品名称</h3>
+      <span id="preview-condition"></span>
+      <small>卖家 · {{ user.username }}</small>
+    </div>
+    <a class="mobile-preview-link sell-return" href="#sell-editor">↑ 返回编辑</a>
+  </aside>
 </form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'catalog/js/photo-preview.js' %}" defer></script>
 {% endblock %}

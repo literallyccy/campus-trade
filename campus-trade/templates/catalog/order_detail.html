@@ -4,18 +4,50 @@
 {% block title %}订单详情 · 校园二手担保交易平台{% endblock %}
 
 {% block content %}
-<h1>订单详情</h1>
-<section id="order-detail" data-api-url="{% url 'orders:order_detail' order_id %}">
-  <p id="order-loading">正在加载订单……</p>
-  <p id="order-message" role="alert" hidden></p>
-  <dl id="order-data" hidden>
-    <dt>订单号</dt><dd id="order-id"></dd>
-    <dt>状态</dt><dd id="order-status"></dd>
-    <dt>金额</dt><dd><span id="order-amount"></span> 元</dd>
-    <dt>买家</dt><dd id="order-buyer"></dd>
-    <dt>卖家</dt><dd id="order-seller"></dd>
-    <dt>创建时间</dt><dd id="order-created"></dd>
-  </dl>
-</section>
+<div class="order-shell">
+  <a class="back" href="{% url 'catalog:product-list' %}"><span aria-hidden="true">←</span> 返回集市</a>
+
+  <section class="order-panel" id="order-detail"
+           data-api-url="{% url 'orders:order_detail' order_id %}">
+    <span class="label">订单</span>
+    <p class="order-loading" id="order-loading">正在加载订单……</p>
+    <p id="order-message" role="alert" hidden></p>
+
+    <div id="order-data" hidden>
+      <div class="order-head">
+        <p class="order-amount"><span class="cur">¥</span><span id="order-amount"></span></p>
+        <span class="order-status" id="order-status"></span>
+      </div>
+
+      <dl class="order-grid">
+        <dt>订单号</dt><dd class="order-id" id="order-id"></dd>
+        <dt>买家</dt><dd id="order-buyer"></dd>
+        <dt>卖家</dt><dd id="order-seller"></dd>
+        <dt>创建时间</dt><dd id="order-created"></dd>
+      </dl>
+    </div>
+  </section>
+
+  <div class="escrow">
+    <div>
+      <span class="step-no">01</span>
+      <b>下单冻结</b>
+      <span>可用余额转为冻结，货款留在平台。</span>
+    </div>
+    <div>
+      <span class="step-no">02</span>
+      <b>支付确认</b>
+      <span>网关回调验签通过后订单转为已支付。</span>
+    </div>
+    <div>
+      <span class="step-no">03</span>
+      <b>收货放款</b>
+      <span>买家确认收货，冻结金额转给卖家，只转一次。</span>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
 <script src="{% static 'catalog/js/order.js' %}" defer></script>
 {% endblock %}
