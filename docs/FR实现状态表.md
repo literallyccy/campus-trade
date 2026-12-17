@@ -44,7 +44,7 @@
 | ⭐ FR-21 | 价格快照（忽略请求体金额） | 已验证 | A | orders | `orders/services/ordering.py::create_order`；`test_claimed_amount_is_ignored` |
 | ⭐ FR-22 | 下单冻结（available→frozen） | 已验证 | A | orders/accounts | `create_order`；`orders/tests_ordering.py::test_create_order_freezes_price_and_returns_201` |
 | ⭐ FR-23 | 余额不足拒绝下单 | 已验证 | A | orders | `test_insufficient_balance_returns_400_and_leaves_no_order` |
-| FR-24 | 账户充值（模拟网关） | 未实现 | A | accounts | 仅测试用 `init_balance`；无充值单/入账接口 |
+| ⭐ FR-24 | 账户充值（模拟网关） | 未实现 | A | accounts | 仅测试用 `init_balance`；无充值单/入账接口 |
 | ⭐ FR-25 | 回调验签 | 已验证 | A | orders | `orders/services/payment.py::verify_callback`；`orders/tests.py::test_bad_signature_rejected` 等 |
 | ⭐ FR-26 | 回调幂等 | 已验证 | A | orders | `payment.py::handle_callback`；`test_replay_same_nonce_processed_once` |
 | ⭐ FR-27 | 卖家发货 | 已有代码待测 | A | orders | `orders/views.py::ship_order`、`order_flow.transition` |
