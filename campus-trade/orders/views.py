@@ -9,6 +9,7 @@
 """
 import json
 
+from django.db.models import Q
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
@@ -16,6 +17,7 @@ from django.views.decorators.http import require_GET, require_POST
 from orders.models import Order, OrderStatus
 from orders.services.order_flow import IllegalTransition as FlowIllegalTransition
 from orders.services.order_flow import transition
+from orders.services.limits import submission_retry_after
 from orders.services.ordering import (
     BalanceTooLow,
     OwnProduct,
@@ -26,6 +28,7 @@ from orders.services.ordering import (
 from orders.services.payment import (
     AmountMismatch,
     IllegalOrderState,
+    InvalidCallback,
     NonceConflict,
     OrderNotFound,
     SignatureInvalid,
@@ -55,6 +58,11 @@ def order_create(request):
     denied = _require_login(request)
     if denied:
         return denied
+
+    retry = submission_retry_after(request.user)
+    if retry:
+        return JsonResponse({'error': 'rate_limited', 'detail': '下单过于频繁，请稍后重试。'},
+                            status=429, headers={'Retry-After': str(retry)})
 
     try:
         payload = json.loads(request.body or b'{}')
@@ -102,14 +110,11 @@ def order_detail(request, order_id):
     if denied:
         return denied
 
-    try:
-        order = Order.objects.get(id=order_id)
-    except (Order.DoesNotExist, ValueError):
-        # 订单不存在与无权限返回同样的 404/403，不泄露订单是否存在
-        return JsonResponse({'error': 'not_found'}, status=404)
-
-    # 只有买家或卖家能看。非参与者统一 403，响应体不含任何订单字段。
-    if request.user.pk not in (order.buyer_id, order.seller_id):
+    # 在查询时限制可见范围，两种不可见情况共用同一条拒绝路径。
+    order = Order.objects.select_related('buyer', 'seller').filter(
+        Q(buyer=request.user) | Q(seller=request.user), pk=order_id,
+    ).first()
+    if order is None:
         return JsonResponse({'error': 'forbidden'}, status=403)
 
     return JsonResponse({
@@ -180,7 +185,10 @@ def confirm_order(request, order_id):
 @csrf_exempt
 @require_POST
 def payment_callback(request):
-    body = request.body.decode('utf-8')
+    try:
+        body = request.body.decode('utf-8')
+    except UnicodeDecodeError:
+        return JsonResponse({'error': 'invalid_callback'}, status=400)
     timestamp = request.headers.get('X-Timestamp', '')
     nonce = request.headers.get('X-Nonce', '')
     signature = request.headers.get('X-Signature', '')
@@ -192,6 +200,8 @@ def payment_callback(request):
             nonce=nonce,
             signature=signature,
         )
+    except InvalidCallback:
+        return JsonResponse({'error': 'invalid_callback'}, status=400)
     except TimestampExpired as exc:
         return JsonResponse({'error': 'timestamp_expired', 'detail': str(exc)}, status=400)
     except SignatureInvalid as exc:

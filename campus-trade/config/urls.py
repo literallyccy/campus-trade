@@ -1,5 +1,7 @@
 import logging
 
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.db import DatabaseError, connection, transaction
 from django.http import HttpResponse
@@ -32,3 +34,6 @@ urlpatterns = [
     path('', include('accounts.urls')),  # /login/、/logout/
     path('', include('catalog.urls')),  # /（商品列表）
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

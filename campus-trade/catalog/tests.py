@@ -162,7 +162,7 @@ class ProductListTests(TestCase):
         self.assertContains(response, "older")
         self.assertNotContains(response, "delisted-item")
         self.assertLess(
-            response.content.index(b"newer"), response.content.index(b"older")
+            response.content.index(b">newer</a>"), response.content.index(b">older</a>")
         )
 
     def test_shows_price_with_two_decimals_seller_and_local_time(self):

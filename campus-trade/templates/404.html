@@ -1,11 +1,19 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>404 · 校园二手担保交易平台</title>
+  <link rel="stylesheet" href="{% static 'catalog/layout.css' %}">
 </head>
 <body>
-  <h1>页面不存在</h1>
-  <p>您访问的页面不存在或已被移除。<a href="/">返回首页</a></p>
+<main>
+  <div class="wrap errpage">
+    <span class="label">404 / NOT FOUND</span>
+    <p class="code">404</p>
+    <h1 class="h2">页面不存在</h1>
+    <p>你访问的页面不存在，或者已经被移除。<a href="/">返回集市首页</a></p>
+  </div>
+</main>
 </body>
 </html>

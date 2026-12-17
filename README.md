@@ -48,6 +48,8 @@ docker compose up -d --wait db
 
 如果系统提示找不到 `py`，且 `python --version` 能显示已安装的 Python 3 版本，可改用 `python -m venv .venv` 创建虚拟环境。如果 `python` 指向 MSYS2 等非标准构建而创建失败，请改用标准 CPython 的完整路径，例如 `C:\Python313\python.exe -m venv .venv`。
 
+本地超时解冻使用单独的清理进程。在第二个终端进入同一个含 `manage.py` 的目录，激活虚拟环境，然后运行 `python manage.py expire_orders --watch`。进程每 5 秒检查一次；停止和重启后会补扫已到期的未支付订单。单次补扫使用 `python manage.py expire_orders`。本轮升级需先运行 `python manage.py migrate`。旧登录会话可能需要重新登录。
+
 打开 [本地健康检查页](http://127.0.0.1:8000/health/)。页面同时显示 `Django: OK` 和 `PostgreSQL: OK` 即表示应用能够连接数据库。默认端口被占用时，运行 `python manage.py runserver 8010`，然后打开 [8010 端口的健康检查页](http://127.0.0.1:8010/health/)。如果数据库检查失败，在工程子目录运行 `docker compose ps` 和 `docker compose logs db` 查看状态。
 
 首页 http://127.0.0.1:8000/ 显示在售商品列表（无需登录），支持按标题和描述搜索关键词；登录后可在 http://127.0.0.1:8000/products/new/ 发布商品。点击列表中的商品可进入商品详情页下单（下单调用 `/api/orders/`，成功后跳转到订单详情页 `/orders/<订单号>/`；买家需要先用 `python manage.py init_balance <用户名> 100.00` 初始化余额）。登录页在 [http://127.0.0.1:8000/login/](http://127.0.0.1:8000/login/)。登录需要一个可用的账号，可以先用 `python manage.py createsuperuser` 临时创建，或使用测试同学提供的测试账号。
@@ -71,7 +73,7 @@ docker tag docker.m.daocloud.io/library/postgres:16-alpine postgres:16-alpine
 
 ### 部署
 
-生产环境使用 Docker Compose 运行 Nginx（HTTPS）、Gunicorn 与 PostgreSQL，步骤、配置清单、验证、备份、回滚与密钥轮换见[部署手册](docs/部署手册.md)。生产配置模板为 `campus-trade/.env.production.example`，复制为 `.env.production` 填写后使用；该文件与证书私钥均不会进入仓库。
+生产环境使用 Docker Compose 运行 Nginx（HTTPS）、Gunicorn、PostgreSQL 与超时解冻进程 expiry，步骤、配置清单、验证、备份、回滚与密钥轮换见[部署手册](docs/部署手册.md)。生产配置模板为 `campus-trade/.env.production.example`，复制为 `.env.production` 填写后使用；该文件与证书私钥均不会进入仓库。
 
 ### 创建样例商品（订单联调用）
 

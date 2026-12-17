@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="currentColor">
+ <symbol id="all" viewBox="0 0 48 48"><path d="M4 4h18v18H4zm22 22h18v18H26zM4 44l9-18 9 18z"/><circle cx="35" cy="13" r="9"/></symbol>
+ <symbol id="books" viewBox="0 0 48 48"><path d="M3 7q11 0 19 5v31Q14 38 3 38zm42 0q-11 0-19 5v31q8-5 19-5z"/></symbol>
+ <symbol id="computer" viewBox="0 0 48 48"><path fill-rule="evenodd" d="M3 6h42v30H3zm4 4v22h34V10zM19 36h10v4h7v3H12v-3h7z"/><path d="M11 28 25 14H11z"/></symbol>
+ <symbol id="phone" viewBox="0 0 48 48"><rect x="12" y="3" width="24" height="42" rx="4" fill="none" stroke="currentColor" stroke-width="4"/><path d="M13 32h22v4H13zm0 7h22v4H13zM20 6h8v3h-8z"/></symbol>
+ <symbol id="sound" viewBox="0 0 48 48"><path d="M5 31v-8a19 19 0 0 1 38 0v8h-4v-8a15 15 0 0 0-30 0v8z"/><path d="M17 23v20h-4a10 10 0 0 1 0-20zm14 0v20h4a10 10 0 0 0 0-20z"/></symbol>
+ <symbol id="digital" viewBox="0 0 48 48"><path d="M15 3h4v12h10V3h4v12h6v5H9v-5h6zM9 23h30a15 15 0 0 1-13 15v7h-4v-7A15 15 0 0 1 9 23"/></symbol>
+ <symbol id="ride" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="3.3"><circle cx="11" cy="31" r="9"/><circle cx="37" cy="31" r="9"/><path d="m37 31-7-22h7M11 31l6-14h15L22 31H11m11 0-7-19m-5 0h10"/></g></symbol>
+ <symbol id="room" viewBox="0 0 48 48"><path d="M13 5h22l8 21H5zm9 24h4v11h10v4H12v-4h10zm10 0h3v7h-3z"/></symbol>
+ <symbol id="sport" viewBox="0 0 48 48"><g transform="rotate(32 24 24)" stroke="currentColor" fill="none" stroke-width="3.4"><circle cx="24" cy="24" r="19.5"/><path d="M24 5v38M5 24h38M11 10Q26 24 11 38M37 10Q22 24 37 38"/></g></symbol>
+ <symbol id="wear" viewBox="0 0 48 48"><path d="m1 16 10-9 6-2a7 7 0 0 0 14 0l6 2 10 9-7 8-5-4v23H13V20l-5 4z"/></symbol>
+ <symbol id="bags" viewBox="0 0 48 48"><path d="M8 16h32l3 27H5zM14 13a10 10 0 1 1 20 0h-4a6 6 0 1 0-12 0z"/></symbol>
+ <symbol id="other" viewBox="0 0 48 48"><circle cx="8" cy="24" r="5"/><circle cx="24" cy="24" r="5"/><circle cx="40" cy="24" r="5"/></symbol>
+</svg>

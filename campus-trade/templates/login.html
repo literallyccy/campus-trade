@@ -1,13 +1,35 @@
 {% extends "base.html" %}
-
-{% block title %}登录 · 校园二手担保交易平台{% endblock %}
-
+{% load static %}
+{% block title %}登录 · 校园集市{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'catalog/editor.css' %}">{% endblock %}
 {% block content %}
-<h1>登录</h1>
-<form method="post" action="{% url 'accounts:login' %}">
-  {% csrf_token %}
-  <input type="hidden" name="next" value="{{ next }}">
-  {{ form.as_p }}
-  <button type="submit">登录</button>
-</form>
+<div class="sign-in">
+  <form class="entry-form login-fields" action="{% url 'accounts:login' %}" method="post" data-busy="正在登录">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <h1>登录<span>集市</span></h1>
+    {% if request.login_retry_after %}<p class="form-alert" role="alert">登录暂时锁定，请稍后重试。</p>{% else %}{{ form.non_field_errors }}{% endif %}
+    <div class="entry-field">
+      <div class="stroke">{{ form.username }}
+        <label for="{{ form.username.id_for_label }}">用户名</label></div>
+      {{ form.username.errors }}
+    </div>
+    <div class="entry-field">
+      <div class="stroke">
+        {{ form.password }}
+        <label for="{{ form.password.id_for_label }}">密码</label>
+        <button type="button" id="reveal" aria-label="显示密码" aria-pressed="false" aria-controls="{{ form.password.id_for_label }}" hidden>
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+            <path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.2"/><path class="eye-line" d="M3 3 21 21"/>
+          </svg>
+        </button>
+      </div>
+      <span id="caps" class="field-tip" hidden>大写锁定已开启</span>
+      {{ form.password.errors }}
+    </div>
+    <button type="submit" class="btn commit"><span>登录</span><b aria-hidden="true">→</b></button>
+    <a class="browse" href="{% url 'catalog:product-list' %}">先逛逛 <span aria-hidden="true">↗</span></a>
+  </form>
+</div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'catalog/js/forms.js' %}" defer></script>{% endblock %}

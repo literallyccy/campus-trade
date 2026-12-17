@@ -1,10 +1,12 @@
+from pathlib import PurePosixPath
+
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.db.models import Q
 from django.urls import reverse_lazy
 from django.views.generic import CreateView, DetailView, ListView, TemplateView
 
-from orders.models import Order
+from orders.models import Order, OrderStatus
 
 from .forms import ProductForm
 from .models import Product
@@ -32,6 +34,10 @@ class ProductListView(ListView):
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        category = self.request.GET.get("category", "")
+        self.category = category if category in dict(Product.CATEGORIES) else ""
+        if self.category:
+            queryset = queryset.filter(category=self.category)
         raw_query = self.request.GET.get("q", "")
         # 去掉首尾空白并截断到最大长度，超长输入不会导致错误。
         self.query = raw_query.strip()[:SEARCH_MAX_LENGTH]
@@ -44,7 +50,22 @@ class ProductListView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["query"] = self.query
+        context["category"] = self.category
+        context["categories"] = (("", "全部"),) + Product.CATEGORIES
+        context["category_name"] = dict(Product.CATEGORIES).get(self.category, "在售商品")
         return context
+
+
+def gallery_urls(photo):
+    """高分辨率图组按文件名归档，普通单图沿用原图。"""
+    if not photo:
+        return []
+    path = PurePosixPath(photo.name)
+    if path.parent != PurePosixPath("products/market100"):
+        return [photo.url]
+    folder = path.parent / "gallery" / path.stem
+    images = [str(folder / f"{index}.webp") for index in (1, 2, 3)]
+    return [photo.storage.url(name) for name in images if photo.storage.exists(name)] or [photo.url]
 
 
 class ProductDetailView(DetailView):
@@ -58,11 +79,23 @@ class ProductDetailView(DetailView):
     context_object_name = "product"
     template_name = "catalog/product_detail.html"
 
+    def get_queryset(self):
+        products = super().get_queryset().select_related("seller")
+        visible = ~Q(status=Product.Status.WITHDRAWN)
+        if self.request.user.is_authenticated:
+            visible |= Q(seller=self.request.user)
+        return products.filter(visible)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         product = self.object
         user = self.request.user
-        context["already_ordered"] = Order.objects.filter(product=product).exists()
+        context["already_ordered"] = Order.objects.filter(product=product).exclude(status=OrderStatus.CANCELLED).exists()
+        context["gallery"] = gallery_urls(product.photo)
+        context["similar"] = (
+            Product.objects.filter(status=Product.Status.ON_SALE, category=product.category)
+            .exclude(pk=product.pk).only("pk", "title", "photo", "price")[:4]
+        )
         context["can_order"] = (
             product.status == Product.Status.ON_SALE
             and not context["already_ordered"]

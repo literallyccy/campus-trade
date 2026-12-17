@@ -15,9 +15,12 @@ import hashlib
 import hmac
 import json
 import time
+from uuid import UUID
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.utils import timezone
+from orders.services.expiry import PAYMENT_WINDOW
 
 from orders.models import Order, OrderStatus, PaymentCallback
 
@@ -26,6 +29,10 @@ from orders.models import Order, OrderStatus, PaymentCallback
 # ---------------------------------------------------------------------------
 class CallbackRejected(Exception):
     """回调被拒绝的基类。上层通常映射为 HTTP 400。"""
+
+
+class InvalidCallback(CallbackRejected):
+    """回调字段不符合接口约定。"""
 
 
 class SignatureInvalid(CallbackRejected):
@@ -92,7 +99,7 @@ def verify_callback(*, body: str, timestamp: str, nonce: str, signature: str) ->
     # 必须用 compare_digest，不能用 ==：
     # 普通字符串比较在第一个不同字节就返回，攻击者能靠响应时间差
     # 一个字节一个字节地把正确签名猜出来（时序攻击）。
-    if not hmac.compare_digest(expected, signature or ''):
+    if not signature or not signature.isascii() or not hmac.compare_digest(expected, signature):
         raise SignatureInvalid('签名校验失败')
 
 
@@ -113,8 +120,16 @@ def handle_callback(*, body: str, timestamp: str, nonce: str, signature: str) ->
     # ---- 1. 验签：不通过立刻抛，后面一行都不会执行 ----
     verify_callback(body=body, timestamp=timestamp, nonce=nonce, signature=signature)
 
-    payload = json.loads(body)
-    order_id = payload.get('order_id')
+    max_nonce_length = PaymentCallback._meta.get_field('idempotency_key').max_length
+    if not nonce.strip() or len(nonce) > max_nonce_length:
+        raise InvalidCallback()
+    try:
+        payload = json.loads(body)
+        if not isinstance(payload, dict) or not isinstance(payload.get('order_id'), str):
+            raise InvalidCallback()
+        order_id = UUID(payload['order_id'])
+    except (ValueError, RecursionError) as exc:
+        raise InvalidCallback() from exc
     claimed_amount = payload.get('amount')
 
     try:
@@ -127,6 +142,9 @@ def handle_callback(*, body: str, timestamp: str, nonce: str, signature: str) ->
     # 否则攻击者伪造一条"订单 199，实付 99999"，平台就凭空多记一笔。
     if str(claimed_amount) != str(order.amount_snapshot):
         raise AmountMismatch(f'回调金额 {claimed_amount} 与订单快照 {order.amount_snapshot} 不一致')
+
+    if order.status == OrderStatus.PENDING_PAYMENT and order.created_at + PAYMENT_WINDOW <= timezone.now():
+        raise IllegalOrderState("订单已过支付期限")
 
     amount = order.amount_snapshot
 

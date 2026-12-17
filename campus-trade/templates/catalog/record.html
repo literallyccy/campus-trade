@@ -1,0 +1,27 @@
+<li class="record" data-row="{{ row.pk }}">
+  <a class="record-link" href="{% if tab == 'posts' %}{% url 'catalog:product-detail' row.pk %}{% else %}{% url 'catalog:order-page' row.id %}{% endif %}">
+    <span class="record-photo">
+      {% if item.photo %}<img src="{{ item.photo.url }}" loading="lazy" alt="">{% else %}无图{% endif %}
+    </span>
+    <span class="record-text">
+      <strong>{{ item.title|default:"历史订单" }}</strong>
+      <small>{% if tab == 'posts' %}{{ item.get_category_display }}{% elif tab == 'purchases' %}卖家 {{ row.seller.username }}{% else %}买家 {{ row.buyer.username }}{% endif %} · {{ row.created_at|date:"Y-m-d H:i" }}</small>
+    </span>
+  </a>
+  <span class="record-state{% if row.is_on_sale and not row.sale or row.status == 'pending_payment' %} live{% endif %}">{% if tab == 'posts' and row.sale %}已下单{% else %}{{ row.get_status_display }}{% endif %}</span>
+  <strong class="record-amount"><small>¥</small>{% if tab == 'posts' %}{{ item.price }}{% else %}{{ row.amount_snapshot }}{% endif %}</strong>
+  <div class="record-action">
+    {% if tab != 'posts' %}
+      <a href="{% url 'catalog:order-page' row.pk %}">查看订单 ↗</a>
+    {% elif row.sale %}
+      <a href="{% url 'catalog:order-page' row.sale %}">查看订单 ↗</a>
+    {% elif row.is_on_sale or row.status == 'withdrawn' %}
+      <form method="post" data-action="{% if row.is_on_sale %}withdraw{% else %}restore{% endif %}" action="{% if row.is_on_sale %}{% url 'accounts:change-listing' row.pk 'withdraw' %}{% else %}{% url 'accounts:change-listing' row.pk 'restore' %}{% endif %}">
+        {% csrf_token %}
+        <input type="hidden" name="page" value="{{ page.number }}">
+        <input type="hidden" name="state" value="{{ state }}">
+        <button type="submit" aria-haspopup="dialog" disabled>{% if row.is_on_sale %}撤销发布{% else %}重新发布{% endif %}</button>
+      </form>
+    {% endif %}
+  </div>
+</li>

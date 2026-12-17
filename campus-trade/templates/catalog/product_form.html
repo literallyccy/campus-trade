@@ -1,12 +1,76 @@
 {% extends "base.html" %}
-
-{% block title %}发布商品 · 校园二手担保交易平台{% endblock %}
-
+{% load static %}
+{% block title %}发布闲置 · 校园集市{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'catalog/editor.css' %}">{% endblock %}
 {% block content %}
-<h1>发布商品</h1>
-<form method="post" action="{% url 'catalog:product-create' %}">
+<div class="publish-heading">
+  <h1>发布<span>闲置</span></h1>
+  <a class="browse" href="{% url 'catalog:product-list' %}"><span aria-hidden="true">←</span> 返回集市</a>
+</div>
+<form id="sell-editor" class="entry-form publish" method="post" enctype="multipart/form-data" action="{% url 'catalog:product-create' %}" data-busy="正在发布">
   {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">发布</button>
+  <div class="photo-column">
+    <label class="drop-zone" for="{{ form.photo.id_for_label }}">
+      <span id="photo-prompt">
+        <svg class="landscape" viewBox="0 0 200 125" aria-hidden="true">
+          <circle cx="145" cy="31" r="24" fill="var(--signal)"/>
+          <path d="M0 122 70 8l70 114Z" fill="currentColor"/>
+          <path d="M105 122 152 52l48 70Z" fill="var(--signal)"/>
+          <path d="M105 122 121 98l15 24Z" fill="white"/>
+        </svg>
+        <strong><span aria-hidden="true">＋</span> 添加商品照片</strong>
+        <span id="photo-help">选填 · JPG、PNG 或 WebP，最大 5 MB</span>
+      </span>
+      <canvas id="photo-preview" role="img" aria-label="商品照片预览" hidden></canvas>
+      <span id="replace-photo" hidden>更换照片 ↗</span>
+      {{ form.photo }}
+    </label>
+    <div class="photo-controls">
+      <span id="photo-feedback" role="status"></span>
+      <button type="button" id="clear-photo" hidden>移除照片</button>
+    </div>
+    {{ form.photo.errors }}
+    <div class="preview-line" hidden>
+      <div><strong id="preview-title"></strong><small id="preview-category"></small></div>
+      <b id="preview-price"></b>
+    </div>
+  </div>
+  <div class="publish-fields">
+    {% if form.errors %}<p class="form-alert" role="alert">请检查标红的内容。如需照片，请重新选择。</p>{% endif %}
+    {{ form.non_field_errors }}
+    <div class="entry-field">
+      <label for="id_title">商品名称</label>
+      <div class="stroke">{{ form.title }}</div>{{ form.title.errors }}
+    </div>
+    <div class="field-pair">
+      <div class="entry-field">
+        <label for="id_category">分类</label>
+        <div class="stroke">{{ form.category }}</div>{{ form.category.errors }}
+      </div>
+      <div class="entry-field">
+        <label for="id_price">售价（元）</label>
+        <div class="stroke price-input"><span aria-hidden="true">¥</span>{{ form.price }}</div>{{ form.price.errors }}
+      </div>
+    </div>
+    <fieldset class="quality">
+      <legend>成色</legend>
+      <div class="choices">
+        {% for code, label in form.condition.field.choices %}{% if code %}
+          <label><input type="radio" name="condition" value="{{ code }}" required{% if form.condition.value == code %} checked{% endif %}><span>{{ label }}</span></label>
+        {% endif %}{% endfor %}
+      </div>
+      {{ form.condition.errors }}
+    </fieldset>
+    <div class="entry-field details-field">
+      <label for="id_description">商品描述 <small>选填</small></label>
+      {{ form.description }}{{ form.description.errors }}
+      <small id="description-count"></small>
+    </div>
+    <button type="submit" class="btn commit"><span>发布商品</span><b aria-hidden="true">↗</b></button>
+  </div>
 </form>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'catalog/js/forms.js' %}" defer></script>
+<script src="{% static 'catalog/js/photo-preview.js' %}" defer></script>
 {% endblock %}

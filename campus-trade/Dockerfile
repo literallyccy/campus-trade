@@ -16,8 +16,8 @@ COPY . .
 
 # 非 root 运行；staticfiles 目录由该用户在启动时写入（collectstatic）。
 RUN useradd --create-home --shell /usr/sbin/nologin appuser \
-    && mkdir -p /app/staticfiles \
-    && chown -R appuser:appuser /app/staticfiles
+    && mkdir -p /app/staticfiles /app/media \
+    && chown -R appuser:appuser /app/staticfiles /app/media
 USER appuser
 
 EXPOSE 8000

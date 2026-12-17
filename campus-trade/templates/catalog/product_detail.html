@@ -1,33 +1,109 @@
 {% extends "base.html" %}
 {% load static %}
-
-{% block title %}{{ product.title }} · 校园二手担保交易平台{% endblock %}
+{% block title %}{{ product.title }} · 校园集市{% endblock %}
+{% block extra_head %}{% include "catalog/transition_head.html" %}{% endblock %}
 
 {% block content %}
-<h1>{{ product.title }}</h1>
-<dl>
-  <dt>价格</dt><dd>{{ product.price }} 元</dd>
-  <dt>成色</dt><dd>{{ product.get_condition_display }}</dd>
-  <dt>状态</dt><dd>{{ product.get_status_display }}</dd>
-  <dt>卖家</dt><dd>{{ product.seller.username }}</dd>
-  <dt>发布时间</dt><dd>{{ product.created_at|date:"Y-m-d H:i" }}</dd>
-</dl>
-<h2>商品描述</h2>
-<p>{{ product.description|linebreaksbr }}</p>
+<nav class="item-nav" aria-label="商品导航">
+  <a class="market-back" href="{% url 'catalog:product-list' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>返回集市
+  </a>
+  <button type="button" id="copy-link" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 14 4-4m-5 1 5-6a4 4 0 0 1 6 6l-4 4m-1-2-5 6a4 4 0 1 1-6-6l4-4"/></svg>
+    <span aria-live="polite">复制链接</span>
+  </button>
+</nav>
 
-{% if can_order %}
-  <button type="button" id="place-order" data-product-id="{{ product.pk }}">下单（冻结 {{ product.price }} 元）</button>
-  <p id="order-error" role="alert"></p>
-{% elif not user.is_authenticated %}
-  <p><a href="{% url 'accounts:login' %}?next={{ request.path }}">登录后下单</a></p>
-{% elif already_ordered %}
-  <p>该商品已被下单。</p>
-{% elif product.status != 'on_sale' %}
-  <p>该商品已下架。</p>
-{% elif product.seller_id == user.pk %}
-  <p>这是您发布的商品，不能自己下单。</p>
+<article class="listing">
+  <div class="listing-media">
+    {% if product.photo %}
+      <a class="listing-shot" href="{{ gallery.0 }}" aria-label="查看大图" aria-haspopup="dialog">
+        <img src="{{ gallery.0 }}" alt="{{ product.title }}" fetchpriority="high">
+        <span class="enlarge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6"/></svg></span>
+      </a>
+      {% if gallery|length > 1 %}
+        <div class="thumbs" role="group" aria-label="商品照片">
+          {% for url in gallery %}
+            <button type="button" data-image="{{ url }}" aria-label="第 {{ forloop.counter }} 张照片" aria-pressed="{{ forloop.first|yesno:'true,false' }}">
+              <img src="{{ url }}" alt="">
+            </button>
+          {% endfor %}
+          <span aria-live="polite">1 / {{ gallery|length }}</span>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="no-shot"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="{% static 'catalog/categories.svg' %}#{{ product.category }}"></use></svg>暂无照片</div>
+    {% endif %}
+  </div>
+  <div class="listing-info">
+    <div class="listing-type">
+      <a href="{% url 'catalog:product-list' %}?category={{ product.category }}">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><use href="{% static 'catalog/categories.svg' %}#{{ product.category }}"></use></svg>
+        {{ product.get_category_display }}
+      </a>
+      <span class="stock{% if product.is_on_sale and not already_ordered %} available{% endif %}">{% if already_ordered %}已下单{% else %}{{ product.get_status_display }}{% endif %}</span>
+    </div>
+    <h1>{{ product.title }}</h1>
+    <p class="asking-price"><span>¥</span>{{ product.price }}</p>
+    {% if product.description %}<p class="listing-desc">{{ product.description|linebreaksbr }}</p>{% endif %}
+    <dl class="item-facts">
+      <dt>成色</dt><dd>{{ product.get_condition_display }}</dd>
+      <dt>卖家</dt><dd>{{ product.seller.username }}</dd>
+      <dt>发布于</dt><dd><time datetime="{{ product.created_at|date:'c' }}">{{ product.created_at|date:"Y-m-d H:i" }}</time></dd>
+    </dl>
+    <div class="checkout">
+      {% if can_order %}
+        <button type="button" class="btn" id="place-order" data-product-id="{{ product.pk }}">
+          下单 · 冻结 {{ product.price }} 元 <span aria-hidden="true">→</span>
+        </button>
+        <p id="order-error" role="alert"></p>
+        <p class="trade-notice">确认收货后，货款才会转给卖家。</p>
+      {% elif already_ordered %}
+        <p>该商品已被下单，暂时无法重复购买。</p>
+      {% elif product.status == 'withdrawn' %}
+        <p>商品已撤回。<a class="u-under" href="{% url 'accounts:mine' %}?state=withdrawn">管理发布</a></p>
+      {% elif product.status != 'on_sale' %}
+        <p>该商品已下架。</p>
+      {% elif not user.is_authenticated %}
+        <a class="btn" href="{% url 'accounts:login' %}?next={{ request.path }}">登录后下单 <span aria-hidden="true">→</span></a>
+      {% elif product.seller_id == user.pk %}
+        <p>这是您发布的商品，不能对自己下单。</p>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% if similar %}
+<section class="similar">
+  <div class="similar-head">
+    <h2>同类在售</h2>
+    <a href="{% url 'catalog:product-list' %}?category={{ product.category }}#categories">全部{{ product.get_category_display }} ↗</a>
+  </div>
+  <div class="more-items">
+    {% for item in similar %}
+      <a href="{% url 'catalog:product-detail' item.pk %}" class="related">
+        <span class="related-image">{% if item.photo %}<img loading="lazy" src="{{ item.photo.url }}" alt="">{% else %}暂无照片{% endif %}</span>
+        <strong>{{ item.title }}</strong><span>¥ {{ item.price }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
 {% endif %}
-{% if can_order %}
-  <script src="{% static 'catalog/js/order.js' %}" defer></script>
+{% if product.photo %}
+<dialog id="viewer" aria-label="查看商品大图">
+  <button type="button" class="close-view" aria-label="关闭大图" autofocus>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg>
+  </button>
+  {% if gallery|length > 1 %}
+    <button class="step-image previous" type="button" aria-label="上一张">←</button>
+    <button class="step-image next" type="button" aria-label="下一张">→</button>
+  {% endif %}
+  <button type="button" class="zoom-shot" aria-label="放大照片" aria-pressed="false">
+    <img src="{{ gallery.0 }}" alt="{{ product.title }}">
+  </button>
+</dialog>
 {% endif %}
+{% endblock %}
+{% block scripts %}
+  <script src="{% static 'catalog/js/product.js' %}" defer></script>
+  {% if can_order %}<script src="{% static 'catalog/js/order.js' %}" defer></script>{% endif %}
 {% endblock %}
