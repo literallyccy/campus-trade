@@ -1,0 +1,76 @@
+@startuml
+' 图 A-7 时序图｜下单 → 回调 → 发货 → 确认收货（安全机制细节）
+' 用途：作为《设计说明书》模块设计章插图；以 main@da55352 代码为依据
+' 关键点：回调只改状态不动余额；验签与幂等是两道独立防线；结算用行锁 + 固定加锁顺序
+title 图 A-7 订单主链路时序图（含安全机制）
+
+autonumber
+
+actor "买家" as Buyer
+actor "卖家" as Seller
+participant "Nginx" as NG
+participant "orders.views" as V
+participant "ordering.py\ncreate_order" as ORD
+participant "payment.py\nhandle_callback" as PAY
+participant "order_flow.py\ntransition" as FLOW
+participant "settlement.py\nsettle" as SET
+database "PostgreSQL" as DB
+participant "支付网关\n(模拟)" as GW
+participant "expiry 定时任务" as TIMER
+
+== 阶段 1：下单（冻结额度，SR-06 / SR-11） ==
+Buyer -> NG : POST /api/orders/  {"product_id", "amount"}
+NG -> V : 转发（Session Cookie + CSRF）
+V -> V : 未登录 → 401 unauthorized
+V -> V : submission_retry_after() 60s 内第 11 次 → 429 rate_limited
+V -> ORD : create_order(buyer, product_id, claimed_amount)
+ORD -> DB : SELECT ... FOR UPDATE 锁定 Product 行
+ORD -> ORD : 卖家不能买自己的商品 → 403 own_product\n商品必须 on_sale 且无未取消订单 → 409
+ORD -> DB : SELECT ... FOR UPDATE 锁定 Account(buyer)
+ORD -> DB : account.freeze(price)：available −价，frozen +价\n校验不变式，余额不足 → 400
+ORD -> DB : INSERT Order(amount_snapshot = Product.price,\n status=pending_payment)\nUPDATE Product.status = delisted
+ORD --> V : 订单
+V --> Buyer : 201 {id, status, amount, buyer_available, buyer_frozen}
+note over ORD : claimed_amount 只记录、不参与任何计算 [SR-06]
+
+== 阶段 2：支付回调（验签 + 幂等，不动余额，SR-07 / SR-08） ==
+GW -> NG : POST /api/orders/payment/callback/\nX-Timestamp / X-Nonce / X-Signature
+NG -> PAY : handle_callback()
+PAY -> PAY : 时间戳偏离 > 300s → 400 timestamp_expired\nHMAC-SHA256(secret, body+ts+nonce) 用 compare_digest 比对\n不匹配 → 400 signature_invalid
+PAY -> DB : SELECT ... FOR UPDATE 锁定 Order
+PAY -> PAY : amount 必须等于 amount_snapshot → 否则 400\n订单必须 pending_payment 且在 15 分钟支付窗口内
+PAY -> DB : SAVEPOINT 内 INSERT PaymentCallback(idempotency_key=nonce)\n唯一索引冲突时进入 alt
+alt 首次合法回调
+  PAY -> DB : UPDATE Order.status = paid（不动任何余额）
+  PAY --> GW : 200 {"status":"processed"}
+else 同一订单、同一 nonce（重复投递）
+  PAY --> GW : 200 {"status":"duplicate"}，不改状态、不改余额
+else 同一 nonce 被用于其他订单
+  PAY --> GW : 409 nonce_conflict
+end
+note over PAY : 回调不修改 Account；钱在下单时已冻结 [SR-07/SR-08]
+
+== 阶段 3：卖家发货（paid → shipped，SR-09） ==
+Seller -> NG : POST /api/orders/<id>/ship/
+NG -> V : ship_order()
+V -> FLOW : transition(order_id, shipped)
+FLOW -> DB : SELECT ... FOR UPDATE 锁定 Order
+FLOW -> FLOW : ALLOWED_TRANSITIONS[paid] 必须含 shipped → 否则 409 illegal_transition
+FLOW -> DB : UPDATE Order.status = shipped
+V --> Seller : 200 {id, status:"shipped"}
+note over V : 非卖家调用 → 403 not_participant
+
+== 阶段 4：买家确认收货（shipped → completed，SR-09 / SR-10 / SR-11） ==
+Buyer -> NG : POST /api/orders/<id>/confirm/
+NG -> SET : settle(order_id, actor)
+SET -> DB : SELECT ... FOR UPDATE 锁定 Order 行
+SET -> SET : actor 必须是买家 → 否则 403 not_participant\nstatus 必须是 shipped → 否则 409 illegal_transition
+SET -> DB : SELECT ... FOR UPDATE 锁定买家/卖家 Account\n按 user_id 升序（避免死锁）
+SET -> DB : 买家 settle_out(价)：frozen −价，total −价\n卖家 receive(价)：available +价，total +价\nOrder.status = completed\n全部在同一事务内提交
+SET --> Buyer : 200 {id, status, buyer_frozen, seller_available}
+note over SET : 并发 50 次 confirm 时，行锁保证只有 1 次成功 [SR-10]
+
+== 阶段 5（并行）：待支付超时取消（SR-19） ==
+TIMER -> DB : 每 5 秒扫描 pending_payment 且创建满 15 分钟
+TIMER -> DB : 锁 Order → 解锁 Account.unfreeze(价)\n恢复 Product.status = on_sale\nOrder.status = cancelled（同一事务）
+@enduml

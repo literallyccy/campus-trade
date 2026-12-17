@@ -1,6 +1,8 @@
 @startuml
 ' 图 A-1 用例图｜校园二手担保交易平台
-' 用途：定义功能范围与角色边界，作为 SRS 功能需求章总图
+' 用途：定义功能范围与角色边界，作为 SRS 功能需求章的总图
+' 说明：角色为 5 个；平台管理员在 6 角色权限矩阵中承担“平台管理员/校区管理员”职责，
+'       详见 docs/SRS.md 的权限矩阵。本图覆盖认证、交易、账户、组织、公告、争议、审计。
 left to right direction
 skinparam packageStyle rectangle
 
@@ -13,18 +15,19 @@ actor "审计员" as Auditor
 rectangle "校园二手担保交易平台" {
   usecase "注册 / 登录 / 登出" as UC1
   usecase "浏览与搜索商品" as UC2
-  usecase "发布 / 编辑 / 下架商品" as UC3
+  usecase "发布 / 编辑 / 下架 / 恢复商品" as UC3
   usecase "下单并冻结额度" as UC4
   usecase "账户充值" as UC5
   usecase "卖家发货" as UC6
   usecase "确认收货" as UC7
-  usecase "发起争议" as UC8
-  usecase "争议复核" as UC9
-  usecase "裁决：放款 / 退款" as UC10
-  usecase "发布平台公告" as UC11
-  usecase "用户与角色管理" as UC12
-  usecase "按校区划分商品分区" as UC13
-  usecase "查看审计日志" as UC14
+  usecase "取消订单 / 超时自动取消" as UC8
+  usecase "发起争议" as UC9
+  usecase "争议复核" as UC10
+  usecase "裁决：放款 / 退款" as UC11
+  usecase "发布平台公告" as UC12
+  usecase "用户与角色管理" as UC13
+  usecase "按校区划分商品分区" as UC14
+  usecase "查看审计日志" as UC15
 }
 
 Buyer --> UC1
@@ -33,31 +36,31 @@ Buyer --> UC4
 Buyer --> UC5
 Buyer --> UC7
 Buyer --> UC8
+Buyer --> UC9
 
 Seller --> UC1
 Seller --> UC3
 Seller --> UC6
-Seller --> UC8
+Seller --> UC9
 
 Arbiter --> UC1
-Arbiter --> UC9
 Arbiter --> UC10
+Arbiter --> UC11
 
 Admin --> UC1
-Admin --> UC11
 Admin --> UC12
 Admin --> UC13
+Admin --> UC14
 
 Auditor --> UC1
-Auditor --> UC14
+Auditor --> UC15
 
-UC4 ..> UC5 : <<include>> 余额不足时
-UC7 ..> UC6 : <<include>> 须已发货
-UC10 ..> UC9 : <<include>> 须双人复核
-UC4 ..> UC1 : <<include>>
+UC4 ..> UC1 : <<include>> 必须已登录
 UC3 ..> UC1 : <<include>>
+UC7 ..> UC6 : <<include>> 须已发货
+UC11 ..> UC10 : <<include>> 须双人复核
 
-note bottom of UC10
+note bottom of UC11
   裁决必须由两名不同仲裁员
   在 24 小时内先后确认才生效
 end note
