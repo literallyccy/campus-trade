@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
+from core import audit
 from .models import LoginFailures
 
 
@@ -37,6 +38,8 @@ class LockingBackend(ModelBackend):
             tracker.failures += 1
             if tracker.failures == 5:
                 tracker.locked_until = timezone.now() + timedelta(minutes=10)
+            audit.record('login.locked' if tracker.failures == 5 else 'login.failed',
+                         f'identity:{key}', source='auth')
         else:
             tracker.failures = 0
         tracker.save(update_fields=['failures', 'locked_until'])

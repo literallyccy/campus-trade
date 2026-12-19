@@ -47,6 +47,8 @@ class Order(models.Model):
         '状态', max_length=20, choices=OrderStatus.choices,
         default=OrderStatus.PENDING_PAYMENT, db_index=True,
     )
+    tracking_number = models.CharField(max_length=64, blank=True)
+    shipped_at = models.DateTimeField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField('创建时间', auto_now_add=True)
     updated_at = models.DateTimeField('更新时间', auto_now=True)
 
@@ -96,3 +98,59 @@ class PaymentCallback(models.Model):
 class OrderSubmissionWindow(models.Model):
     buyer = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     timestamps = models.JSONField(default=list)
+
+
+class Dispute(models.Model):
+    class Status(models.TextChoices):
+        OPEN = 'open', '待复核'
+        MANUAL = 'manual', '待人工处理'
+        RESOLVED = 'resolved', '已裁决'
+
+    order = models.OneToOneField(Order, on_delete=models.PROTECT, related_name='dispute')
+    requester = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    reason = models.CharField(max_length=500)
+    opened_at = models.DateTimeField(auto_now_add=True)
+    deadline = models.DateTimeField(db_index=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    resolved_at = models.DateTimeField(null=True)
+    review_round = models.PositiveIntegerField(default=1)
+
+
+class Vote(models.Model):
+    class Decision(models.TextChoices):
+        RELEASE = 'release', '放款'
+        REFUND = 'refund', '退款'
+
+    dispute = models.ForeignKey(Dispute, on_delete=models.PROTECT, related_name='votes')
+    arbitrator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    decision = models.CharField(max_length=8, choices=Decision.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    review_round = models.PositiveIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['dispute', 'review_round', 'arbitrator'],
+                                    name='one_vote_per_review'),
+            models.CheckConstraint(condition=models.Q(decision__in=['release', 'refund']),
+                                   name='valid_vote_decision'),
+        ]
+
+
+class TopUp(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    request_id = models.UUIDField()
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+    credited_at = models.DateTimeField(null=True)
+    nonce = models.CharField(max_length=128, unique=True, null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['owner', 'request_id'], name='topup_request_once'),
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name='positive_topup'),
+            models.CheckConstraint(condition=(
+                models.Q(credited_at__isnull=True, nonce__isnull=True) |
+                models.Q(credited_at__isnull=False, nonce__isnull=False)
+            ), name='topup_credit_has_nonce'),
+        ]

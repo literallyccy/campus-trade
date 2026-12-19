@@ -65,8 +65,8 @@ def reset():
     Account.objects.filter(user__username__in=[BUYER, SELLER]).delete()
     User.objects.filter(username__in=[BUYER, SELLER]).delete()
 
-    buyer = User.objects.create_user(BUYER, password='demo1234')
-    seller = User.objects.create_user(SELLER, password='demo1234')
+    buyer = User.objects.create_user(BUYER)
+    seller = User.objects.create_user(SELLER)
     buyer_acc = Account.objects.create(user=buyer)
     Account.objects.create(user=seller)
     buyer_acc.deposit(INITIAL)
@@ -137,6 +137,9 @@ def step(title):
 
 
 def main():
+    from django.conf import settings
+    if settings.IS_PRODUCTION:
+        raise SystemExit('本演示只允许在隔离的开发库执行')
     buyer, seller, product, buyer_acc = reset()
     seller_acc = Account.objects.get(user=seller)
     buyer_client = Client()
@@ -169,7 +172,7 @@ def main():
     print('  结论：重复投递不再产生副作用，且回调不动任何余额\n')
 
     step('第 4 步：卖家发货')
-    code, body = api(seller_client, 'post', f'/api/orders/{order.id}/ship/')
+    code, body = api(seller_client, 'post', f'/api/orders/{order.id}/ship/', {'tracking_number': 'DEMO-001'})
     order.refresh_from_db()
     print(f'  HTTP {code} {body}')
     print(f'  订单 {order.status} | {balances(buyer_acc, seller_acc)}\n')

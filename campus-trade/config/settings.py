@@ -67,6 +67,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'accounts.authentication.LoginRetryMiddleware',
+    'accounts.access.ReadOnlyAuditorMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -218,3 +219,7 @@ PAYMENT_CALLBACK_TOLERANCE = int(os.environ.get('PAYMENT_CALLBACK_TOLERANCE', '3
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 )
+
+# 本地演示需显式启用，生产环境始终禁用自助模拟网关。
+ENABLE_DEMO_GATEWAY = env_bool('ENABLE_DEMO_GATEWAY', False) and not IS_PRODUCTION
+ENABLE_LEAVE = env_bool('ENABLE_LEAVE', False)

@@ -6,10 +6,12 @@
     python manage.py init_balance buyer_a 100.00
     python manage.py init_balance buyer_b 0
 
-不传金额时默认 100.00。冻结余额与总额一并重置为 0 / 该金额。
+不传金额时默认 100.00。有冻结款时拒绝重置。
 """
 from decimal import Decimal, InvalidOperation
 
+from django.conf import settings
+from django.db import transaction
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 
@@ -19,7 +21,7 @@ User = get_user_model()
 
 
 class Command(BaseCommand):
-    help = '重置用户账户的可用余额（冻结与总额同步重置）'
+    help = '仅限本地测试，存在冻结资金时拒绝重置'
 
     def add_arguments(self, parser):
         parser.add_argument('username', help='用户名')
@@ -28,7 +30,10 @@ class Command(BaseCommand):
             help='可用余额，默认 100.00',
         )
 
+    @transaction.atomic
     def handle(self, *args, **options):
+        if settings.IS_PRODUCTION:
+            raise CommandError('生产环境禁止重置演示余额')
         username = options['username']
 
         try:
@@ -36,6 +41,8 @@ class Command(BaseCommand):
         except InvalidOperation:
             raise CommandError(f'金额格式不合法：{options["amount"]}')
 
+        if not amount.is_finite() or amount >= 10**10 or amount.as_tuple().exponent < -2:
+            raise CommandError('余额必须是有效金额，最多两位小数')
         if amount < 0:
             raise CommandError('金额不能为负数')
 
@@ -44,7 +51,9 @@ class Command(BaseCommand):
         except User.DoesNotExist:
             raise CommandError(f'用户不存在：{username}')
 
-        account, created = Account.objects.get_or_create(user=user)
+        account, created = Account.objects.select_for_update().get_or_create(user=user)
+        if account.frozen:
+            raise CommandError('存在冻结资金，禁止重置')
         account.available = amount
         account.frozen = Decimal('0.00')
         account.total = amount

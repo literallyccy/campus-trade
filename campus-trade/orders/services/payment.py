@@ -21,6 +21,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from orders.services.expiry import PAYMENT_WINDOW
+from .order_flow import advance_locked
 
 from orders.models import Order, OrderStatus, PaymentCallback
 
@@ -187,7 +188,6 @@ def handle_callback(*, body: str, timestamp: str, nonce: str, signature: str) ->
     # ---- 5. 确认支付：只改订单状态，不动任何余额 ----
     # 钱在下单时就已经从买家可用挪进冻结，回调只是确认"这笔支付成功了"。
     # 如果这里再给买家加可用余额，同一笔钱会被计算两次。
-    order.status = OrderStatus.PAID
-    order.save(update_fields=['status', 'updated_at'])
+    advance_locked(order, OrderStatus.PAID, 'order.paid', source='gateway')
 
     return {'status': 'processed', 'order_id': str(order.id), 'amount': str(amount)}

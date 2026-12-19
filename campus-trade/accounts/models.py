@@ -34,6 +34,12 @@ class Account(models.Model):
     updated_at = models.DateTimeField('更新时间', auto_now=True)
 
     class Meta:
+        constraints = [
+            models.CheckConstraint(condition=(
+                models.Q(available__gte=0, frozen__gte=0) &
+                models.Q(total=models.F('available') + models.F('frozen'))
+            ), name='account_nonnegative_and_balanced'),
+        ]
         verbose_name = '账户'
         verbose_name_plural = '账户'
 
@@ -99,3 +105,43 @@ class LoginFailures(models.Model):
     identity = models.CharField(max_length=64, primary_key=True)
     failures = models.PositiveSmallIntegerField(default=0)
     locked_until = models.DateTimeField(null=True)
+
+
+class Membership(models.Model):
+    """买卖双方由每笔订单确定。校区由受控分配，空值不具有任何辖区权限。"""
+    class Role(models.TextChoices):
+        MEMBER = 'member', '普通用户'
+        ADMIN = 'campus_admin', '校区管理员'
+        ARBITRATOR = 'arbitrator', '仲裁员'
+        AUDITOR = 'auditor', '审计员'
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                related_name='membership')
+    role = models.CharField(max_length=16, choices=Role.choices, default=Role.MEMBER)
+    campus = models.CharField(max_length=32, blank=True, db_index=True)
+
+
+class LeaveRequest(models.Model):
+    """仅在课程保留请假模块时启用，按提交时的校区确定审批范围。"""
+    class Status(models.TextChoices):
+        PENDING = 'pending', '待审批'
+        APPROVED = 'approved', '已同意'
+        REJECTED = 'rejected', '已驳回'
+
+    applicant = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                  related_name='leave_requests')
+    campus = models.CharField(max_length=32)
+    start = models.DateField()
+    end = models.DateField()
+    reason = models.CharField(max_length=300)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                 related_name='reviewed_requests', null=True)
+    reviewed_at = models.DateTimeField(null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(end__gte=models.F('start')), name='leave_valid_dates'),
+            models.CheckConstraint(condition=~models.Q(applicant=models.F('reviewer')), name='leave_not_self'),
+        ]
