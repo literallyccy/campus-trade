@@ -3,6 +3,7 @@
 ' 用途：从攻击者视角识别威胁，每条滥用用例的对策逐条转入 SRS 安全需求清单
 ' 编号规则：MU-xx（滥用用例）→ T-xx（威胁条目）→ SR-xx（安全需求）→ TC-xx（测试用例）
 ' 维护：编号由成员 B 统一分配，权威清单见 docs/编号表.md
+' 覆盖：认证（MU-12/13）、越权（MU-03/06/08）、内容注入（MU-07），其余为交易与资金完整性
 left to right direction
 skinparam packageStyle rectangle
 
@@ -12,6 +13,7 @@ actor "恶意卖家" as BadSeller
 actor "越权内部人员" as Insider
 
 rectangle "校园二手担保交易平台" {
+  usecase "登录系统" as UC_LOGIN
   usecase "模拟支付回调通知" as UC_PAY
   usecase "创建订单" as UC_ORDER
   usecase "查看订单详情" as UC_DETAIL
@@ -19,6 +21,7 @@ rectangle "校园二手担保交易平台" {
   usecase "仲裁裁决" as UC_ARB
   usecase "编辑商品描述" as UC_DESC
   usecase "浏览商品列表" as UC_LIST
+  usecase "取消订单" as UC_CANCEL
 
   usecase "MU-01 伪造支付回调" as MU01 <<misuse>>
   usecase "MU-02 篡改下单金额" as MU02 <<misuse>>
@@ -31,6 +34,8 @@ rectangle "校园二手担保交易平台" {
   usecase "MU-09 恶意下单占用库存" as MU09 <<misuse>>
   usecase "MU-10 删除审计日志" as MU10 <<misuse>>
   usecase "MU-11 重放支付回调" as MU11 <<misuse>>
+  usecase "MU-12 暴力破解登录" as MU12 <<misuse>>
+  usecase "MU-13 窃取会话令牌重放" as MU13 <<misuse>>
 }
 
 Atk --> MU01
@@ -44,6 +49,8 @@ Atk --> MU08
 BadBuyer --> MU09
 Insider --> MU10
 Atk --> MU11
+Atk --> MU12
+Atk --> MU13
 
 MU01 ..> UC_PAY : <<threatens>>
 MU02 ..> UC_ORDER : <<threatens>>
@@ -56,6 +63,8 @@ MU08 ..> UC_DETAIL : <<threatens>>
 MU09 ..> UC_ORDER : <<threatens>>
 MU10 ..> UC_ARB : <<threatens>>
 MU11 ..> UC_PAY : <<threatens>>
+MU12 ..> UC_LOGIN : <<threatens>>
+MU13 ..> UC_LOGIN : <<threatens>>
 
 note right of MU01
   T-01 / SR-07 回调验签
@@ -121,5 +130,17 @@ note right of MU11
   T-03 / SR-08 回调幂等
   对策：idempotency_key 唯一索引，
   重复投递返回 200 duplicate 但不重复记账
+end note
+
+note right of MU12
+  T-09 / SR-01 登录失败锁定
+  对策：同一账号连续 5 次错误锁定 10 分钟，
+  返回 429 + Retry-After；失败提示不区分原因
+end note
+
+note right of MU13
+  T-10 / SR-02 会话失效
+  对策：登出/改密使旧会话失效；
+  Cookie HttpOnly + SameSite=Lax，生产环境 Secure
 end note
 @enduml

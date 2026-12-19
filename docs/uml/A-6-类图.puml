@@ -1,0 +1,111 @@
+@startuml
+' 图 A-6 类图｜数据模型与权限结构
+' 用途：作为《设计说明书》数据设计章插图，类与字段一一对应 Django models.py
+' 依据：orders/models.py、accounts/models.py、catalog/models.py（main@da55352）
+title 图 A-6 类图（数据模型）
+
+skinparam classAttributeIconSize 0
+
+class "User（django.contrib.auth）" as User {
+  - id : AutoField
+  - username : CharField(unique)
+  - password : CharField(哈希)
+  - is_active / is_staff / is_superuser
+}
+
+class Account {
+  - available : Decimal(12,2) 「可用」
+  - frozen : Decimal(12,2) 「冻结」
+  - total : Decimal(12,2) 「总额」
+  - updated_at : DateTime
+  + freeze(amount)
+  + unfreeze(amount)
+  + deposit(amount)
+  + settle_out(amount)
+  + receive(amount)
+  + check_invariant()
+}
+note right of Account
+  不变式 available + frozen == total
+  所有变更经 move() 并在写库前校验
+end note
+
+class LoginFailures {
+  - identity : CharField(pk)
+  - failures : PositiveSmallInteger
+  - locked_until : DateTime(null)
+}
+
+class Product {
+  - id : BigAutoField
+  - seller : FK(User)
+  - title : CharField(100)
+  - category : CharField(16) 分类
+  - photo : ImageField(blank)
+  - description : TextField(2000)
+  - price : Decimal(10,2) 「>0」
+  - condition : CharField(20) 成色
+  - status : CharField(20) on_sale/delisted/withdrawn
+  - created_at / updated_at
+}
+note right of Product
+  每条挂牌 = 一件实物
+  价格是订单金额快照的唯一来源
+end note
+
+class Order {
+  - id : UUIDField(pk) 「UUIDv4」
+  - product : FK(Product, null)
+  - buyer : FK(User)
+  - seller : FK(User)
+  - amount_snapshot : Decimal(12,2)
+  - status : CharField(20) 「7 状态」
+  - created_at / updated_at
+}
+note right of Order
+  约束：同一商品最多一笔未取消订单
+  索引：pending_payment(created_at)、buyer/seller+status
+end note
+
+class PaymentCallback {
+  - id : BigAutoField
+  - idempotency_key : CharField(128, unique) 「nonce」
+  - order : FK(Order)
+  - payload : JSONField
+  - created_at : DateTime
+}
+
+class OrderSubmissionWindow {
+  - buyer : OneToOneField(User)
+  - timestamps : JSONField(list)
+}
+note bottom of OrderSubmissionWindow
+  下单频控：滚动 60 秒最多 10 次（SR-19）
+end note
+
+enum OrderStatus {
+  pending_payment
+  paid
+  shipped
+  completed
+  disputed
+  refunded
+  cancelled
+}
+
+enum ProductStatus {
+  on_sale
+  delisted
+  withdrawn
+}
+
+User "1" -- "0..1" Account : 拥有
+User "1" -- "0..*" LoginFailures : 身份键映射
+User "1" -- "0..*" Product : 发布
+User "1" -- "0..*" Order : 买家/卖家
+Product "1" -- "0..*" Order : 挂牌来源（历史可空）
+Order "1" -- "0..*" PaymentCallback : 收到回调
+Order --> OrderStatus
+Product --> ProductStatus
+User "1" -- "0..1" OrderSubmissionWindow : 频控窗口
+@enduml

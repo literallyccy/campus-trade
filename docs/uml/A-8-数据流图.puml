@@ -1,0 +1,62 @@
+@startuml
+' 图 A-8 数据流图（DFD，Level 1）｜校园二手担保交易平台
+' 用途：威胁建模的输入；STRIDE 按图中每个元素逐项提问，见 docs/威胁建模报告.md
+' 依据：main@da55352 的实际进程、数据流与数据存储
+title 图 A-8 数据流图（Level 1）
+
+skinparam rectangleStyle rounded
+skinparam packageStyle rectangle
+
+actor "用户 / 浏览器" as User
+rectangle "模拟支付网关\n（半可信）" as GW
+rectangle "expiry 定时任务\n（可信，需幂等）" as Timer
+
+rectangle "可信进程域：Django Web（Gunicorn）" {
+  rectangle "P1 认证与会话\n登录 / 登出 / 失败锁定" as P1
+  rectangle "P2 商品浏览与发布\n列表 / 详情 / 搜索" as P2
+  rectangle "P3 下单与冻结\n价格快照 / 余额冻结" as P3
+  rectangle "P4 回调验签与幂等\nHMAC / 时间窗 / nonce" as P4
+  rectangle "P5 发货 / 确认 / 结算\n状态机 / 行锁" as P5
+  rectangle "P6 超时取消\n15 分钟释放冻结" as P6
+}
+
+database "D1 User / Account /\nLoginFailures" as D1
+database "D2 Product" as D2
+database "D3 Order" as D3
+database "D4 PaymentCallback" as D4
+
+User --> P1 : 用户名/口令、会话 Cookie
+User --> P2 : 搜索词、发布表单
+User --> P3 : product_id、amount（不可信）
+User --> P5 : ship / confirm 请求
+P1 --> User : 会话 / 统一错误提示
+
+GW --> P4 : 回调 body + 三个签名头
+P4 --> GW : 200 processed/duplicate 或 400/409
+
+Timer --> P6
+
+P1 -> D1 : 读用户、写 LoginFailures
+P2 -> D2 : 查询/写入商品
+P3 -> D2 : FOR UPDATE 读 price、写 status=delisted
+P3 -> D1 : FOR UPDATE 锁定 Account 并 freeze()
+P3 -> D3 : INSERT Order(pending_payment)
+P4 -> D3 : FOR UPDATE 读 Order、UPDATE status=paid
+P4 -> D4 : INSERT nonce（唯一索引）
+P5 -> D3 : FOR UPDATE 读/写 status
+P5 -> D1 : FOR UPDATE 锁定 Account，放款/收款
+P6 -> D3 : 读取超时订单并置 cancelled
+P6 -> D1 : unfreeze()
+P6 -> D2 : 恢复 on_sale
+
+legend right
+  **信任边界**
+
+  不可信边界：用户/浏览器 → P1/P2/P3/P5
+  半可信边界：模拟支付网关 → P4（必须验签）
+  可信边界：Web → PostgreSQL（容器网络，凭据来自环境变量）
+  可信但需幂等：expiry 定时任务 → P6
+
+  DFD 元素编号对应威胁表 T-01~T-18 的“DFD 元素”列。
+end legend
+@enduml

@@ -1,0 +1,46 @@
+@startuml
+' 图 A-9 部署图｜华为云 ECS 单机 Docker Compose 部署拓扑与安全边界
+' 用途：作为《部署手册》首图与《设计说明书》部署图定稿
+' 依据：docker-compose.prod.yml、deploy/nginx.conf、docs/部署手册.md
+' 公网 IP / 域名以 C 提供的演示环境为准，图中留占位符
+title 图 A-9 部署图（华为云单机 ECS）
+
+node "客户端\n浏览器" as Client
+
+cloud "华为云 VPC" as VPC {
+  node "安全组\n入方向仅放行 80 / 443" as SG {
+    node "ECS（Linux + Docker Engine）\n公网 IP / 域名：<待 C 回填>" as ECS {
+      node "Docker 网络 internal" as NET {
+        component "nginx:1.27-alpine\nHTTPS 443（TLS 1.2/1.3）\nHTTP 80 → 301\n/static/ /media/ 只读" as NGINX
+        component "web（campus-trade-app）\nGunicorn 3 workers\n非 root · 仅容器网络 8000" as WEB
+        component "expiry（同一镜像）\nmanage.py expire_orders --watch\n每 5 秒" as EXP
+        database "postgres:16-alpine\n仅容器网络 5432\n卷 pgdata_prod" as DB
+      }
+      node "持久化卷" as VOL {
+        component "static_volume" as SV
+        component "media_volume" as MV
+        component "pgdata_prod" as PD
+      }
+    }
+  }
+}
+
+Client --> SG : HTTPS 443（不可信网络）
+SG --> NGINX
+NGINX --> WEB : http://web:8000\nX-Forwarded-Proto: https
+WEB --> DB : PostgreSQL 5432
+EXP --> DB : PostgreSQL 5432
+NGINX ..> SV : 只读挂载
+NGINX ..> MV : 只读挂载
+DB --- PD
+
+note bottom of SG
+  宿主机只开放 80/443；
+  8000 与 5432 不对宿主机或公网开放
+end note
+
+note bottom of ECS
+  .env.production 仅以 env_file 注入容器，不入镜像、不入仓库；
+  deploy/certs/ 只读挂载给 Nginx；自签证书仅用于演示（SR-20 / T-18）
+end note
+@enduml
