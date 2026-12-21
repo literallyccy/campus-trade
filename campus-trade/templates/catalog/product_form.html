@@ -1,13 +1,18 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}发布闲置 · 校园集市{% endblock %}
+{% block title %}{% if edit_mode %}编辑闲置{% else %}发布闲置{% endif %} · 校园集市{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'catalog/editor.css' %}">{% endblock %}
 {% block content %}
 <div class="publish-heading">
-  <h1>发布<span>闲置</span></h1>
+  {% if edit_mode %}
+    <h1>编辑<span>闲置</span></h1>
+  {% else %}
+    <h1>发布<span>闲置</span></h1>
+  {% endif %}
   <a class="browse" href="{% url 'catalog:product-list' %}"><span aria-hidden="true">←</span> 返回集市</a>
+  {% if edit_mode %}<a class="browse" href="{% url 'catalog:product-detail' product.pk %}">返回商品详情</a>{% endif %}
 </div>
-<form id="sell-editor" class="entry-form publish" method="post" enctype="multipart/form-data" action="{% url 'catalog:product-create' %}" data-busy="正在发布">
+<form id="sell-editor" class="entry-form publish" method="post" enctype="multipart/form-data" action="{% if edit_mode %}{% url 'catalog:product-edit' product.pk %}{% else %}{% url 'catalog:product-create' %}{% endif %}" data-busy="{% if edit_mode %}正在保存{% else %}正在发布{% endif %}">
   {% csrf_token %}
   <div class="photo-column">
     <label class="drop-zone" for="{{ form.photo.id_for_label }}">
@@ -37,7 +42,11 @@
   </div>
   <div class="publish-fields">
     {% if form.errors %}<p class="form-alert" role="alert">请检查标红的内容。如需照片，请重新选择。</p>{% endif %}
-    <p class="form-note">发布后商品将归入你所在的校区（{{ seller_campus_name|default:"未分配校区，显示为未分区" }}）。</p>
+    {% if edit_mode %}
+      <p class="form-note">修改价格不会影响已经生成的订单。商品所在校区：{{ product.campus|default:"未分区" }}；不上传新照片时保留原照片。</p>
+    {% else %}
+      <p class="form-note">发布后商品将归入你所在的校区（{{ seller_campus_name|default:"未分配校区，显示为未分区" }}）。</p>
+    {% endif %}
     {{ form.non_field_errors }}
     <div class="entry-field">
       <label for="id_title">商品名称</label>
@@ -67,7 +76,7 @@
       {{ form.description }}{{ form.description.errors }}
       <small id="description-count"></small>
     </div>
-    <button type="submit" class="btn commit"><span>发布商品</span><b aria-hidden="true">↗</b></button>
+    <button type="submit" class="btn commit"><span>{% if edit_mode %}保存修改{% else %}发布商品{% endif %}</span><b aria-hidden="true">↗</b></button>
   </div>
 </form>
 {% endblock %}

@@ -2,15 +2,18 @@ from pathlib import PurePosixPath
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Count, Q
-from django.urls import reverse_lazy
-from django.views.generic import CreateView, DetailView, ListView, TemplateView
+from django.shortcuts import get_object_or_404, render
+from django.urls import reverse, reverse_lazy
+from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
 from accounts.access import Role
 from accounts.models import Membership
 from orders.models import Order, OrderStatus
 
-from .forms import ProductForm
+from .forms import ProductEditForm, ProductForm
 from .models import Product
 
 # 搜索关键词的最大长度，与页面输入框的 maxlength 一致。
@@ -140,6 +143,11 @@ class ProductDetailView(DetailView):
             and user.is_authenticated
             and product.seller_id != user.pk
         )
+        context["can_edit"] = (
+            product.seller_id == user.pk
+            and product.status in (Product.Status.ON_SALE, Product.Status.WITHDRAWN)
+            and not context["already_ordered"]
+        )
         return context
 
 
@@ -166,6 +174,73 @@ class ProductCreateView(LoginRequiredMixin, CreateView):
         form.instance.campus = seller_campus(self.request.user)
         messages.success(self.request, "商品已发布。")
         return super().form_valid(form)
+
+
+def product_is_editable(product):
+    """在售或已撤回、且没有未取消订单的商品才允许编辑（已被下单的商品不能改）。"""
+    return (
+        product.status in (Product.Status.ON_SALE, Product.Status.WITHDRAWN)
+        and not Order.objects.filter(product=product)
+        .exclude(status=OrderStatus.CANCELLED)
+        .exists()
+    )
+
+
+class ProductUpdateView(LoginRequiredMixin, UpdateView):
+    """编辑商品（FR-19）：只有卖家本人可以编辑。
+
+    - 提交时锁定商品行并重新判定是否可编辑，避免旧页面覆盖成交状态；
+    - 价格等修改不影响已生成订单的金额快照（订单保存的是下单时的快照）；
+    - 校区保持发布时的值；未上传新照片时保留原照片。
+    """
+
+    model = Product
+    form_class = ProductEditForm
+    template_name = "catalog/product_form.html"
+
+    def get_object(self, queryset=None):
+        product = get_object_or_404(queryset or Product.objects, pk=self.kwargs["pk"])
+        if product.seller_id != self.request.user.pk:
+            raise PermissionDenied
+        return product
+
+    def get(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        if not product_is_editable(self.object):
+            return self.render_blocked(request)
+        return super().get(request, *args, **kwargs)
+
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        # 锁定商品行后再判定是否可编辑，避免旧页面覆盖成交状态。
+        self.object = self.get_object(queryset=Product.objects.select_for_update())
+        if not product_is_editable(self.object):
+            return self.render_blocked(request)
+        # 照片不在表单中提交时会被置空，先记住原值以便保留。
+        self.original_photo = self.object.photo
+        form = self.get_form()
+        if form.is_valid():
+            return self.form_valid(form)
+        return self.form_invalid(form)
+
+    def render_blocked(self, request):
+        return render(
+            request, "catalog/product_edit_blocked.html", {"product": self.object}, status=409
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["edit_mode"] = True
+        return context
+
+    def form_valid(self, form):
+        if "photo" not in self.request.FILES:
+            form.instance.photo = self.original_photo
+        messages.success(self.request, "商品已更新。")
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse("catalog:product-detail", args=[self.object.pk])
 
 
 class OrderPageView(LoginRequiredMixin, TemplateView):

@@ -42,6 +42,7 @@
         {{ product.get_category_display }}
       </a>
       <span class="stock{% if product.is_on_sale and not already_ordered %} available{% endif %}">{% if already_ordered %}已下单{% else %}{{ product.get_status_display }}{% endif %}</span>
+      {% if can_edit %}<a href="{% url 'catalog:product-edit' product.pk %}">编辑</a>{% endif %}
     </div>
     <h1>{{ product.title }}</h1>
     <p class="asking-price"><span>¥</span>{{ product.price }}</p>
