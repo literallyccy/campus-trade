@@ -34,6 +34,7 @@ urlpatterns = [
     path('', include('accounts.urls')),  # /login/、/logout/
     path('', include('catalog.urls')),  # /（商品列表）
     path('notices/', include('notice.urls')),  # 平台公告
+    path('orders/<uuid:order_id>/notes/', include('notes.urls')),  # 订单留言
 ]
 
 if settings.DEBUG:
