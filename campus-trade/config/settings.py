@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'orders',
     'catalog',
     'core',
+    'notice',
 ]
 
 AUTHENTICATION_BACKENDS = ['accounts.authentication.LockingBackend']

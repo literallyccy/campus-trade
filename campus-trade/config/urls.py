@@ -33,6 +33,7 @@ urlpatterns = [
     path('api/orders/', include('orders.urls')),
     path('', include('accounts.urls')),  # /login/、/logout/
     path('', include('catalog.urls')),  # /（商品列表）
+    path('notices/', include('notice.urls')),  # 平台公告
 ]
 
 if settings.DEBUG:

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}{{ notice.title }} · 校园二手担保交易平台{% endblock %}
+
+{% block content %}
+<article class="notice">
+  <h1>{{ notice.title }}</h1>
+  <p class="notice-meta">
+    {{ notice.campus|default:"全平台" }} · 发布人 {{ notice.author.username }} · {{ notice.created_at|date:"Y-m-d H:i" }}
+    {% if notice.status != 'published' %} · {{ notice.get_status_display }}{% endif %}
+  </p>
+  <div class="notice-body">{{ notice.body|linebreaks }}</div>
+  <p><a href="{% url 'notice:notice-list' %}">返回公告列表</a></p>
+</article>
+{% endblock %}

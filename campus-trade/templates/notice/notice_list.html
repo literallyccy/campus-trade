@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}平台公告 · 校园二手担保交易平台{% endblock %}
+
+{% block content %}
+<h1>平台公告</h1>
+{% if notices %}
+  <ul class="notice-list">
+    {% for notice in notices %}
+      <li>
+        <a href="{% url 'notice:notice-detail' notice.pk %}">{{ notice.title }}</a>
+        <span class="notice-meta">{{ notice.campus|default:"全平台" }} · {{ notice.author.username }} · {{ notice.created_at|date:"Y-m-d H:i" }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+  {% if is_paginated %}
+    <nav class="pagination">
+      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">上一页</a>{% endif %}
+      <span>第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页</span>
+      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">下一页</a>{% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <p class="empty">暂时没有公告。</p>
+{% endif %}
+{% endblock %}
