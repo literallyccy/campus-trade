@@ -28,6 +28,8 @@ from decimal import Decimal
 
 from django.db import transaction
 
+from core import audit
+
 from accounts.models import Account, InsufficientBalance
 from catalog.models import Product
 from orders.models import Order, OrderStatus
@@ -94,6 +96,7 @@ def create_order(*, buyer, product_id, claimed_amount=None) -> Order:
     )
     product.status = Product.Status.DELISTED
     product.save(update_fields=["status"])
+    audit.order_event(order, "order.create", actor=buyer)
     return order
 
 

@@ -10,13 +10,13 @@
 import json
 
 from django.db.models import Q
+from django.views.decorators.cache import never_cache
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from orders.models import Order, OrderStatus
-from orders.services.order_flow import IllegalTransition as FlowIllegalTransition
-from orders.services.order_flow import transition
+from orders.models import Order
+from core.http import forbidden
 from orders.services.limits import submission_retry_after
 from orders.services.ordering import (
     BalanceTooLow,
@@ -66,7 +66,7 @@ def order_create(request):
 
     try:
         payload = json.loads(request.body or b'{}')
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except (ValueError, RecursionError):
         return JsonResponse({'error': 'invalid_json'}, status=400)
 
     if not isinstance(payload, dict):
@@ -75,6 +75,11 @@ def order_create(request):
     product_id = payload.get('product_id')
     if product_id in (None, ''):
         return JsonResponse({'error': 'invalid_request', 'detail': '缺少 product_id'}, status=400)
+
+    if (type(product_id) not in (str, int) or not str(product_id).isascii()
+            or not str(product_id).isdecimal() or len(str(product_id)) > 19
+            or not 0 < int(product_id) < 2**63):
+        return JsonResponse({'error': 'product_not_found'}, status=404)
 
     try:
         order = create_order(
@@ -104,6 +109,7 @@ def order_create(request):
 # ---------------------------------------------------------------------------
 # 订单详情：对象级权限（SR-03 / T-05）
 # ---------------------------------------------------------------------------
+@never_cache
 @require_GET
 def order_detail(request, order_id):
     denied = _require_login(request)
@@ -111,12 +117,13 @@ def order_detail(request, order_id):
         return denied
 
     # 在查询时限制可见范围，两种不可见情况共用同一条拒绝路径。
-    order = Order.objects.select_related('buyer', 'seller').filter(
+    order = Order.objects.select_related('buyer', 'seller', 'dispute').filter(
         Q(buyer=request.user) | Q(seller=request.user), pk=order_id,
     ).first()
     if order is None:
         return JsonResponse({'error': 'forbidden'}, status=403)
 
+    case = getattr(order, 'dispute', None)
     return JsonResponse({
         'id': str(order.id),
         'status': order.status,
@@ -124,33 +131,12 @@ def order_detail(request, order_id):
         'buyer': order.buyer.get_username(),
         'seller': order.seller.get_username(),
         'created_at': order.created_at.isoformat(),
+        'tracking_number': order.tracking_number,
+        'shipped_at': order.shipped_at,
+        'dispute': case.status if case else None,
+        'review_deadline': case.deadline if case else None,
+        'review_round': case.review_round if case else None,
     })
-
-
-# ---------------------------------------------------------------------------
-# 卖家发货：paid -> shipped
-# ---------------------------------------------------------------------------
-@require_POST
-def ship_order(request, order_id):
-    denied = _require_login(request)
-    if denied:
-        return denied
-
-    try:
-        order = Order.objects.get(id=order_id)
-    except (Order.DoesNotExist, ValueError):
-        return JsonResponse({'error': 'not_found'}, status=404)
-
-    # 只有卖家能发货
-    if order.seller_id != request.user.pk:
-        return JsonResponse({'error': 'not_participant'}, status=403)
-
-    try:
-        order = transition(order_id, OrderStatus.SHIPPED)
-    except FlowIllegalTransition as exc:
-        return JsonResponse({'error': 'illegal_transition', 'detail': str(exc)}, status=409)
-
-    return JsonResponse({'id': str(order.id), 'status': order.status})
 
 
 # ---------------------------------------------------------------------------
@@ -164,18 +150,16 @@ def confirm_order(request, order_id):
 
     try:
         order = settle(order_id, request.user)
-    except NotParticipant as exc:
-        return JsonResponse({'error': 'not_participant', 'detail': str(exc)}, status=403)
+    except NotParticipant:
+        return forbidden()
     except IllegalTransition as exc:
         return JsonResponse({'error': 'illegal_transition', 'detail': str(exc)}, status=409)
 
     buyer_account = order.buyer.account
-    seller_account = order.seller.account
     return JsonResponse({
         'id': str(order.id),
         'status': order.status,
         'buyer_frozen': str(buyer_account.frozen),
-        'seller_available': str(seller_account.available),
     })
 
 

@@ -4,7 +4,7 @@
 
 ## 当前进度
 
-初始版本提供 Django 工程、PostgreSQL 开发环境和健康检查页。账户和订单模块已预留目录。12 月 14 日中期交流将展示项目题目、需求分析、设计和编码测试的阶段性成果。各项交付见[中期任务书](docs/中期任务书.md)。
+交易后端支持下单冻结、支付确认、物流发货、手动及自动收货、争议复核、退款与模拟充值。账户模块提供注册、改密、角色授权和审计查询。新增功能按后端接口交付，网页对接进度以实际页面为准。参见[交易规则与接口约定](docs/交易规则与接口约定.md)。
 
 ## 从哪里开始
 
@@ -48,7 +48,7 @@ docker compose up -d --wait db
 
 如果系统提示找不到 `py`，且 `python --version` 能显示已安装的 Python 3 版本，可改用 `python -m venv .venv` 创建虚拟环境。如果 `python` 指向 MSYS2 等非标准构建而创建失败，请改用标准 CPython 的完整路径，例如 `C:\Python313\python.exe -m venv .venv`。
 
-本地超时解冻使用单独的清理进程。在第二个终端进入同一个含 `manage.py` 的目录，激活虚拟环境，然后运行 `python manage.py expire_orders --watch`。进程每 5 秒检查一次；停止和重启后会补扫已到期的未支付订单。单次补扫使用 `python manage.py expire_orders`。本轮升级需先运行 `python manage.py migrate`。旧登录会话可能需要重新登录。
+超时任务使用单独的后台进程。在第二个终端进入同一个含 `manage.py` 的目录，激活虚拟环境，然后运行 `python manage.py expire_orders --watch`。进程每 5 秒检查一次；重启后会补扫未支付到期、发货满 7 天和争议超时三种情况。旧订单缺少可靠发货时间时跳过自动收货。单次补扫使用 `python manage.py expire_orders`。本轮升级需先运行 `python manage.py migrate`。旧登录会话可能需要重新登录。
 
 打开 [本地健康检查页](http://127.0.0.1:8000/health/)。页面同时显示 `Django: OK` 和 `PostgreSQL: OK` 即表示应用能够连接数据库。默认端口被占用时，运行 `python manage.py runserver 8010`，然后打开 [8010 端口的健康检查页](http://127.0.0.1:8010/health/)。如果数据库检查失败，在工程子目录运行 `docker compose ps` 和 `docker compose logs db` 查看状态。
 

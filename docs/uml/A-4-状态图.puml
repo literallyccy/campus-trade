@@ -2,6 +2,7 @@
 ' 图 A-4 状态图｜订单状态机与合法迁移
 ' 约束：本图的每一条边都必须与 orders/services/order_flow.py 的 ALLOWED_TRANSITIONS 一致
 ' 未画出的迁移一律非法，服务端返回 409 且同一事务内不产生任何写入（SR-09）
+' 依据：main@da55352；已补 paid → refunded 一条边
 skinparam backgroundColor #FFFFFF
 
 title 图 A-4 订单状态机（只画合法迁移）
@@ -16,13 +17,14 @@ state "已退款\nrefunded\n（终态）" as REFUNDED #D5E8D4
 
 [*] --> PENDING : 买家下单，冻结额度
 
-PENDING --> PAID : 支付回调验签通过且金额一致 [SR-07]
-PENDING --> CANCELLED : 超时 15 分钟未支付 / 买家取消 [SR-19]
+PENDING --> PAID : 支付回调验签通过、金额一致、幂等 [SR-07]
+PENDING --> CANCELLED : 创建满 15 分钟未支付（定时任务）[SR-19]
 
-PAID --> SHIPPED : 卖家填写物流单号发货
+PAID --> SHIPPED : 卖家发货 [SR-09]
+PAID --> REFUNDED : 退款（需退款接口，当前待实现）[SR-09]
 PAID --> DISPUTED : 任一方发起争议 [SR-13]
 
-SHIPPED --> COMPLETED : 买家确认收货 / 超时 7 天自动确认 [SR-10]
+SHIPPED --> COMPLETED : 买家确认收货（超时 7 天自动确认：计划）[SR-10]
 SHIPPED --> DISPUTED : 任一方发起争议 [SR-13]
 
 DISPUTED --> COMPLETED : 双人复核裁决放款 [SR-12]
@@ -41,5 +43,7 @@ legend right
   · 本图与 orders/services/order_flow.py 的
     ALLOWED_TRANSITIONS 必须逐条一致：图上任一边都能在
     代码里找到，反之亦然。
+  · 已实现：pending_payment / paid / shipped / completed / cancelled。
+    争议、退款与“超时 7 天自动确认”为计划功能（代码中有状态与边，接入点待实现）。
 end legend
 @enduml
