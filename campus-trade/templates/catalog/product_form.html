@@ -37,6 +37,7 @@
   </div>
   <div class="publish-fields">
     {% if form.errors %}<p class="form-alert" role="alert">请检查标红的内容。如需照片，请重新选择。</p>{% endif %}
+    <p class="form-note">发布后商品将归入你所在的校区（{{ seller_campus_name|default:"未分配校区，显示为未分区" }}）。</p>
     {{ form.non_field_errors }}
     <div class="entry-field">
       <label for="id_title">商品名称</label>

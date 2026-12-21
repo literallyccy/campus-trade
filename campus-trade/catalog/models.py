@@ -26,6 +26,8 @@ class Product(models.Model):
         ('other', '其他'),
     )
     category = models.CharField("分类", max_length=16, choices=CATEGORIES, default="other")
+    # 校区分区（FR-11）：由服务端按卖家所属校区写入，空值表示未分区。
+    campus = models.CharField("校区", max_length=32, blank=True, db_index=True)
 
     class Condition(models.TextChoices):
         NEW = "new", "全新"

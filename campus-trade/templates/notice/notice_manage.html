@@ -4,7 +4,7 @@
 
 {% block content %}
 <h1>公告管理</h1>
-<p><a href="{% url 'notice:notice-create' %}">发布公告</a> · <a href="{% url 'notice:notice-list' %}">查看公告列表</a></p>
+<p><a href="{% url 'notice:notice-create' %}">发布公告</a> · <a href="{% url 'notice:notice-list' %}">查看公告列表</a> · <a href="{% url 'catalog:campus-overview' %}">辖区商品总览</a></p>
 {% if notices %}
   <table>
     <thead>

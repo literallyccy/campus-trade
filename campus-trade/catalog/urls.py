@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    CampusOverviewView,
     OrderPageView,
     ProductCreateView,
     ProductDetailView,
@@ -16,4 +17,6 @@ urlpatterns = [
     path("products/<int:pk>/", ProductDetailView.as_view(), name="product-detail"),
     # 订单详情页（页面外壳，数据来自 orders 应用的接口）。
     path("orders/<uuid:order_id>/", OrderPageView.as_view(), name="order-page"),
+    # 校区管理员的辖区商品总览（只读）。
+    path("campus/", CampusOverviewView.as_view(), name="campus-overview"),
 ]
