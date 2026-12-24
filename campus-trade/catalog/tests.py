@@ -211,14 +211,19 @@ class ProductListTests(TestCase):
         self.assertNotContains(second, "item-24")
 
     def test_seller_is_fetched_without_per_row_queries(self):
-        for i in range(5):
-            make_product(self.seller, title=f"item-{i}")
+        def select_statements(product_count):
+            Product.objects.all().delete()
+            for i in range(product_count):
+                make_product(self.seller, title=f"item-{i}")
+            # 只统计 SELECT：ATOMIC_REQUESTS 为每个请求额外发出 SAVEPOINT/RELEASE 语句，不属于业务查询。
+            with CaptureQueriesContext(connection) as context:
+                self.client.get(self.url)
+            return [q["sql"] for q in context.captured_queries if q["sql"].lstrip().upper().startswith("SELECT")]
 
-        # 只统计 SELECT：ATOMIC_REQUESTS 为每个请求额外发出 SAVEPOINT/RELEASE 语句，不属于业务查询。
-        with CaptureQueriesContext(connection) as context:
-            self.client.get(self.url)
-        selects = [q["sql"] for q in context.captured_queries if q["sql"].lstrip().upper().startswith("SELECT")]
-        self.assertEqual(len(selects), 2, selects)  # 1 次计数 + 1 次分页查询
+        few, many = select_statements(5), select_statements(15)
+
+        self.assertEqual(len(few), len(many))  # 查询条数不随商品数量增长（无逐行查询）
+        self.assertFalse(any('FROM "auth_user" WHERE' in sql for sql in many))  # 卖家随列表一次取出
 
 
 class ProductCreateTests(TestCase):

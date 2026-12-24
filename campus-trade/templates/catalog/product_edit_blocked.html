@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block title %}无法编辑 · 校园集市{% endblock %}
+
+{% block content %}
+<h1>这件商品暂时不能编辑</h1>
+<p>商品已被下单或状态已变化，无法继续编辑。</p>
+<p><a href="{% url 'catalog:product-detail' product.pk %}">返回商品详情</a> · <a href="{% url 'accounts:mine' %}">个人中心</a></p>
+{% endblock %}

@@ -50,3 +50,16 @@ class ProductForm(forms.ModelForm):
             "price": forms.NumberInput(attrs={"placeholder": "0.00", "inputmode": "decimal", "min": "0.01", "max": "99999999.99"}),
             "description": forms.Textarea(attrs={"rows": 4, "maxlength": 2000, "placeholder": "用了多久？有没有磨损或需要说明的地方？"}),
         }
+
+
+class ProductEditForm(ProductForm):
+    """编辑商品的表单：与发布表单相同的校验，但没有上传新照片时保留原照片。
+
+    编辑时文件字段会把原照片当作表单值，若照搬发布表单的处理会每次编辑都重新压缩
+    并另存原照片；这里只在确实上传了新文件时才进行处理。
+    """
+
+    def clean_photo(self):
+        if "photo" not in self.files:
+            return self.cleaned_data.get("photo")
+        return super().clean_photo()

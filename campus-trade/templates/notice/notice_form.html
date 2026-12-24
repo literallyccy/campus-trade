@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}发布公告 · 校园二手担保交易平台{% endblock %}
+
+{% block content %}
+<h1>发布公告</h1>
+<p>校区公告只对本校区（{{ admin_campus }}）的成员可见；全平台公告对所有访问者可见。</p>
+<form method="post" action="{% url 'notice:notice-create' %}">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">发布</button>
+</form>
+<p><a href="{% url 'notice:notice-manage' %}">返回公告管理</a></p>
+{% endblock %}

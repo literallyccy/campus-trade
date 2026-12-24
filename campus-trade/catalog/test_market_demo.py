@@ -24,7 +24,7 @@ class MarketDemoTests(TestCase):
         setting.enable()
         self.addCleanup(setting.disable)
         sample = (settings.BASE_DIR / 'catalog/static/catalog/photos/headphones.jpg').read_bytes()
-        for row in json.loads((settings.BASE_DIR / 'catalog/market100.json').read_text()):
+        for row in json.loads((settings.BASE_DIR / 'catalog/market100.json').read_text(encoding='utf-8')):
             image = root / row[4]
             self.assertTrue(image.resolve().is_relative_to(root.resolve()))
             image.parent.mkdir(parents=True, exist_ok=True)

@@ -42,12 +42,14 @@
         {{ product.get_category_display }}
       </a>
       <span class="stock{% if product.is_on_sale and not already_ordered %} available{% endif %}">{% if already_ordered %}已下单{% else %}{{ product.get_status_display }}{% endif %}</span>
+      {% if can_edit %}<a href="{% url 'catalog:product-edit' product.pk %}">编辑</a>{% endif %}
     </div>
     <h1>{{ product.title }}</h1>
     <p class="asking-price"><span>¥</span>{{ product.price }}</p>
     {% if product.description %}<p class="listing-desc">{{ product.description|linebreaksbr }}</p>{% endif %}
     <dl class="item-facts">
       <dt>成色</dt><dd>{{ product.get_condition_display }}</dd>
+      <dt>校区</dt><dd>{{ product.campus|default:"未分区" }}</dd>
       <dt>卖家</dt><dd>{{ product.seller.username }}</dd>
       <dt>发布于</dt><dd><time datetime="{{ product.created_at|date:'c' }}">{{ product.created_at|date:"Y-m-d H:i" }}</time></dd>
     </dl>

@@ -6,6 +6,7 @@
 {% block content %}
 <div class="order-shell">
   <a class="back" href="{% url 'catalog:product-list' %}"><span aria-hidden="true">←</span> 返回集市</a>
+  <a class="back" href="{% url 'notes:order-notes' order_id %}">订单留言</a>
 
   <section class="order-panel" id="order-detail"
            data-api-url="{% url 'orders:order_detail' order_id %}">

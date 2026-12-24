@@ -2,17 +2,47 @@ from pathlib import PurePosixPath
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
-from django.db.models import Q
-from django.urls import reverse_lazy
-from django.views.generic import CreateView, DetailView, ListView, TemplateView
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.db.models import Count, Q
+from django.shortcuts import get_object_or_404, render
+from django.urls import reverse, reverse_lazy
+from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
+from accounts.access import Role
+from accounts.models import Membership
 from orders.models import Order, OrderStatus
 
-from .forms import ProductForm
+from .forms import ProductEditForm, ProductForm
 from .models import Product
 
 # 搜索关键词的最大长度，与页面输入框的 maxlength 一致。
 SEARCH_MAX_LENGTH = 100
+# 与 Product.campus / Membership.campus 的最大长度一致。
+CAMPUS_MAX_LENGTH = 32
+
+
+def clean_campus_param(raw):
+    """校区筛选参数：只接受可打印、长度合法的字符串，否则视为不筛选。"""
+    campus = (raw or "").strip()
+    if campus and (len(campus) > CAMPUS_MAX_LENGTH or not campus.isprintable()):
+        return ""
+    return campus
+
+
+def seller_campus(user):
+    """卖家所属校区来自数据库记录，不采信请求体（SEC: T-12 SR-04）。"""
+    if not getattr(user, "is_authenticated", False):
+        return ""
+    return Membership.objects.filter(user_id=user.pk).values_list("campus", flat=True).first() or ""
+
+
+def campus_admin_membership(user):
+    """返回可管理本校区商品的校区管理员记录；没有所属校区的管理员没有辖区。"""
+    if not getattr(user, "is_authenticated", False) or not user.is_active:
+        return None
+    member = Membership.objects.filter(user_id=user.pk, role=Role.ADMIN).first()
+    return member if member and member.campus else None
 
 
 class ProductListView(ListView):
@@ -34,6 +64,9 @@ class ProductListView(ListView):
 
     def get_queryset(self):
         queryset = super().get_queryset()
+        self.campus = clean_campus_param(self.request.GET.get("campus", ""))
+        if self.campus:
+            queryset = queryset.filter(campus=self.campus)
         category = self.request.GET.get("category", "")
         self.category = category if category in dict(Product.CATEGORIES) else ""
         if self.category:
@@ -53,6 +86,14 @@ class ProductListView(ListView):
         context["category"] = self.category
         context["categories"] = (("", "全部"),) + Product.CATEGORIES
         context["category_name"] = dict(Product.CATEGORIES).get(self.category, "在售商品")
+        context["campus"] = self.campus
+        # 可筛选的校区来自已分配的校区，而不是用户输入。
+        context["campuses"] = (
+            Membership.objects.exclude(campus="")
+            .order_by("campus")
+            .values_list("campus", flat=True)
+            .distinct()
+        )
         return context
 
 
@@ -102,6 +143,11 @@ class ProductDetailView(DetailView):
             and user.is_authenticated
             and product.seller_id != user.pk
         )
+        context["can_edit"] = (
+            product.seller_id == user.pk
+            and product.status in (Product.Status.ON_SALE, Product.Status.WITHDRAWN)
+            and not context["already_ordered"]
+        )
         return context
 
 
@@ -117,10 +163,84 @@ class ProductCreateView(LoginRequiredMixin, CreateView):
     template_name = "catalog/product_form.html"
     success_url = reverse_lazy("catalog:product-list")
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["seller_campus_name"] = seller_campus(self.request.user)
+        return context
+
     def form_valid(self, form):
         form.instance.seller = self.request.user
+        # 校区分区（FR-11）：只取卖家所属校区，请求体中的 campus 不生效。
+        form.instance.campus = seller_campus(self.request.user)
         messages.success(self.request, "商品已发布。")
         return super().form_valid(form)
+
+
+def product_is_editable(product):
+    """在售或已撤回、且没有未取消订单的商品才允许编辑（已被下单的商品不能改）。"""
+    return (
+        product.status in (Product.Status.ON_SALE, Product.Status.WITHDRAWN)
+        and not Order.objects.filter(product=product)
+        .exclude(status=OrderStatus.CANCELLED)
+        .exists()
+    )
+
+
+class ProductUpdateView(LoginRequiredMixin, UpdateView):
+    """编辑商品（FR-19）：只有卖家本人可以编辑。
+
+    - 提交时锁定商品行并重新判定是否可编辑，避免旧页面覆盖成交状态；
+    - 价格等修改不影响已生成订单的金额快照（订单保存的是下单时的快照）；
+    - 校区保持发布时的值；未上传新照片时保留原照片。
+    """
+
+    model = Product
+    form_class = ProductEditForm
+    template_name = "catalog/product_form.html"
+
+    def get_object(self, queryset=None):
+        product = get_object_or_404(queryset or Product.objects, pk=self.kwargs["pk"])
+        if product.seller_id != self.request.user.pk:
+            raise PermissionDenied
+        return product
+
+    def get(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        if not product_is_editable(self.object):
+            return self.render_blocked(request)
+        return super().get(request, *args, **kwargs)
+
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        # 锁定商品行后再判定是否可编辑，避免旧页面覆盖成交状态。
+        self.object = self.get_object(queryset=Product.objects.select_for_update())
+        if not product_is_editable(self.object):
+            return self.render_blocked(request)
+        # 照片不在表单中提交时会被置空，先记住原值以便保留。
+        self.original_photo = self.object.photo
+        form = self.get_form()
+        if form.is_valid():
+            return self.form_valid(form)
+        return self.form_invalid(form)
+
+    def render_blocked(self, request):
+        return render(
+            request, "catalog/product_edit_blocked.html", {"product": self.object}, status=409
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["edit_mode"] = True
+        return context
+
+    def form_valid(self, form):
+        if "photo" not in self.request.FILES:
+            form.instance.photo = self.original_photo
+        messages.success(self.request, "商品已更新。")
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse("catalog:product-detail", args=[self.object.pk])
 
 
 class OrderPageView(LoginRequiredMixin, TemplateView):
@@ -135,4 +255,37 @@ class OrderPageView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["order_id"] = kwargs["order_id"]
+        return context
+
+
+class CampusOverviewView(LoginRequiredMixin, TemplateView):
+    """校区管理员的辖区商品总览（FR-12，只读）。
+
+    只统计与列出管理员所属校区的商品，不提供任何修改商品状态的操作：
+    商品的撤回与恢复由卖家本人完成，管理员下架商品需先由组长确定状态机方案。
+    """
+
+    template_name = "catalog/campus_overview.html"
+    http_method_names = ["get"]
+
+    def dispatch(self, request, *args, **kwargs):
+        member = campus_admin_membership(request.user)
+        if member is None:
+            return self.handle_no_permission()
+        self.member = member
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        products = Product.objects.filter(campus=self.member.campus)
+        counts = {status: 0 for status, _ in Product.Status.choices}
+        for row in products.values("status").annotate(total=Count("id")):
+            counts[row["status"]] = row["total"]
+        context["campus"] = self.member.campus
+        context["counts"] = counts
+        context["status_rows"] = [(label, counts[code]) for code, label in Product.Status.choices]
+        context["total"] = sum(counts.values())
+        context["products"] = (
+            products.select_related("seller").order_by("-created_at", "-id")[:50]
+        )
         return context
