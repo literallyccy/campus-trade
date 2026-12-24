@@ -77,7 +77,7 @@ docker tag docker.m.daocloud.io/library/postgres:16-alpine postgres:16-alpine
 
 ### 部署
 
-生产环境使用 Docker Compose 运行 Nginx（HTTPS）、Gunicorn、PostgreSQL 与超时解冻进程 expiry，步骤、配置清单、验证、备份、回滚与密钥轮换见[部署手册](docs/部署手册.md)。生产配置模板为 `campus-trade/.env.production.example`，复制为 `.env.production` 填写后使用；该文件与证书私钥均不会进入仓库。
+公网主站用于展示上线效果，课堂演示环境支持模拟支付与充值。参见[云端演示与验收](docs/华为云部署与演示.md)和[Docker Compose 部署方案](docs/部署手册.md)。
 
 ### 创建样例商品（订单联调用）
 
