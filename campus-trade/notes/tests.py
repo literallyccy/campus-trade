@@ -61,12 +61,17 @@ class OrderNoteTests(TestCase):
                 self.assertEqual(self.client.get(self.url).status_code, 403)
                 self.assertEqual(self.post_note(user, "你好").status_code, 403)
 
-    def test_missing_order_is_404(self):
-        self.client.force_login(self.buyer)
-
-        self.assertEqual(
-            self.client.get(reverse("notes:order-notes", args=[uuid.uuid4()])).status_code, 404
-        )
+    def test_hidden_and_missing_orders_have_identical_responses(self):
+        self.client.force_login(self.outsider)
+        missing = reverse("notes:order-notes", args=[uuid.uuid4()])
+        for method in ("get", "post"):
+            with self.subTest(method=method):
+                request = getattr(self.client, method)
+                hidden = request(self.url, {"body": "你好"})
+                absent = request(missing, {"body": "你好"})
+                self.assertEqual(hidden.status_code, 403)
+                self.assertEqual(absent.status_code, 403)
+                self.assertEqual(hidden.content, absent.content)
 
     def test_participant_posts_and_both_parties_see_it(self):
         response = self.post_note(self.buyer, "今天下午三点图书馆门口见")

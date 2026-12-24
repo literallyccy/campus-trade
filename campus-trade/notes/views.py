@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.views import View
 
 from orders.models import Order
@@ -11,13 +11,9 @@ from .models import OrderNote
 
 
 def load_participant_order(request, order_id):
-    """返回当前用户参与的订单。
-
-    SEC: T-05 SR-03 —— 与订单详情接口采用同一判定：只有买家或卖家可以访问，
-    其他已登录用户一律 403；订单不存在返回 404。
-    """
-    order = get_object_or_404(Order.objects.select_related("buyer", "seller"), pk=order_id)
-    if request.user.pk not in (order.buyer_id, order.seller_id):
+    """无权访问和订单不存在统一拒绝，避免泄露订单是否存在。"""
+    order = Order.objects.select_related("buyer", "seller").filter(pk=order_id).first()
+    if order is None or request.user.pk not in (order.buyer_id, order.seller_id):
         raise PermissionDenied
     return order
 
