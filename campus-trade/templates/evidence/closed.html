@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}未提交材料 · 校园二手{% endblock %}
+{% block content %}
+<section>
+  <h1>材料未提交</h1>
+  <p>本轮已停止接收材料，或举证数量已达上限。请返回争议详情查看。</p>
+  <a class="btn" href="{% url 'evidence:case' order_id %}">返回争议详情</a>
+</section>
+{% endblock %}

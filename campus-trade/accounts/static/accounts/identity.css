@@ -1,0 +1,7 @@
+.identity-links {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.identity-links .browse {padding-inline:0}
+.identity-links .browse:first-child {font-weight:600;color:var(--ink)}
+.identity-links .browse:first-child:hover {color:var(--signal)}
+.credentials-tip,.identity-links small {font-size:13px;color:var(--grey);line-height:1.5}
+.credentials-tip {margin-top:8px}
+.identity-hint {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

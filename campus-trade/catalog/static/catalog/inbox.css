@@ -1,0 +1,33 @@
+.inbox {max-width:62rem;margin:var(--block) auto 5rem}
+.inbox header,.inbox-tabs,.inbox-pages {display:flex;align-items:center;gap:1.25rem}
+.inbox header {justify-content:space-between;align-items:baseline}
+.inbox h1 {margin:0;font-size:clamp(2rem,5vw,3.8rem);line-height:1.08;letter-spacing:-.055em}
+.inbox form {margin:0}
+.inbox button {color:inherit;background:transparent;border:0;padding:0;font:inherit;cursor:pointer}
+.inbox #read-all,.inbox-tabs a,.inbox-pages a {font-size:.875rem;text-decoration:none;padding-block:12px}
+.inbox #read-all:hover,.inbox-pages a:hover {color:var(--signal)}
+.inbox-tabs {margin-top:1.5rem;border-block:3px solid var(--ink);border-bottom-width:1px;gap:clamp(12px,3vw,32px)}
+.inbox-tabs a {color:var(--grey);position:relative}
+.inbox-tabs a:last-child {margin-left:auto}
+.inbox-tabs a[aria-current],.inbox-tabs a:hover {color:var(--ink);font-weight:bold;box-shadow:inset 0 -3px var(--signal)}
+.inbox .inbox-entry {width:100%;display:grid;grid-template-columns:7rem 1fr auto 2rem;align-items:center;gap:1rem;
+  text-align:left;padding:1.32rem .5rem;border-bottom:1px solid var(--hair);transition:background-color .16s ease}
+.inbox-entry:hover {background-color:var(--wash)}
+.inbox-type,.inbox-detail,.inbox-meta,.inbox-empty {color:var(--grey);font-size:.875rem}
+.inbox-type b {color:#ba1d12;margin-left:8px;font-size:.75rem}
+.inbox-entry strong {display:block;font-size:1.1rem;font-weight:500}
+.inbox-entry.is-new strong {font-weight:700}
+.inbox-detail,.inbox-meta span {display:block;margin-top:.25rem}
+.inbox-meta {font: .8rem/1.5 var(--mono);text-align:right}
+.inbox-arrow {font-size:1.25rem;text-align:right}
+.inbox-entry:hover .inbox-arrow {color:var(--signal)}
+.inbox-empty {padding-block:4rem;text-align:center}
+.inbox-pages {justify-content:center;padding-top:1rem}
+@media(max-width:650px){
+  .inbox-tabs a {font-size:.8rem}
+  .inbox .inbox-entry {grid-template-columns:1fr auto;gap:8px;padding:1.1rem 0}
+  .inbox-meta {grid-area:1/2;font-size:.7rem}
+  .inbox-meta span {display:none}
+  .inbox-entry>span:nth-child(2) {grid-column:1/-1}
+  .inbox-arrow {display:none}
+}

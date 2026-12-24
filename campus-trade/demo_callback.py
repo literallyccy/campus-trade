@@ -23,6 +23,7 @@ import sys
 import time
 from decimal import Decimal
 from pathlib import Path
+from uuid import uuid4
 
 BASE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE_DIR))
@@ -37,6 +38,7 @@ from django.test import Client  # noqa: E402
 
 from accounts.models import Account  # noqa: E402
 from catalog.models import Product  # noqa: E402
+from orders.snapshots import listing_version  # noqa: E402
 from orders.models import Order, PaymentCallback  # noqa: E402
 
 SECRET = os.environ['PAYMENT_GATEWAY_SECRET']
@@ -53,20 +55,12 @@ def sign(body, ts, nonce, secret=SECRET):
     return hmac.new(secret.encode(), msg, hashlib.sha256).hexdigest()
 
 
-def reset():
-    """只清理演示账号名下的数据，不碰其他人造的数据。
-
-    删除顺序受外键 PROTECT 约束：回调 -> 订单 -> 商品 -> 账户 -> 用户。
-    """
+def prepare_demo():
+    """重复演示使用新账号，保留已产生的订单、仲裁和账目。"""
     User = get_user_model()
-    PaymentCallback.objects.filter(order__buyer__username=BUYER).delete()
-    Order.objects.filter(buyer__username=BUYER).delete()
-    Product.objects.filter(seller__username=SELLER).delete()
-    Account.objects.filter(user__username__in=[BUYER, SELLER]).delete()
-    User.objects.filter(username__in=[BUYER, SELLER]).delete()
-
-    buyer = User.objects.create_user(BUYER)
-    seller = User.objects.create_user(SELLER)
+    suffix = '_' + uuid4().hex[:12] if User.objects.filter(username__in=(BUYER, SELLER)).exists() else ''
+    buyer = User.objects.create_user(BUYER + suffix)
+    seller = User.objects.create_user(SELLER + suffix)
     buyer_acc = Account.objects.create(user=buyer)
     Account.objects.create(user=seller)
     buyer_acc.deposit(INITIAL)
@@ -140,7 +134,8 @@ def main():
     from django.conf import settings
     if settings.IS_PRODUCTION:
         raise SystemExit('本演示只允许在隔离的开发库执行')
-    buyer, seller, product, buyer_acc = reset()
+    buyer, seller, product, buyer_acc = prepare_demo()
+    nonce = uuid4().hex
     seller_acc = Account.objects.get(user=seller)
     buyer_client = Client()
     buyer_client.force_login(buyer)
@@ -149,7 +144,7 @@ def main():
 
     step('第 1 步：买家下单（请求体故意报 1.00，服务端按挂牌价 30.00 冻结）')
     code, body = api(buyer_client, 'post', ORDERS_URL,
-                     {'product_id': str(product.id), 'amount': '1.00'})
+                     {'product_id': str(product.id), 'listing_version': listing_version(product), 'amount': '1.00'})
     print(f'  HTTP {code} {body}')
     order = Order.objects.get(id=body['id'])
     print(f'  {balances(buyer_acc, seller_acc)}')
@@ -164,7 +159,7 @@ def main():
 
     step('第 3 步：合法签名 + 同一幂等键投递三次')
     for i in (1, 2, 3):
-        code, body = callback(buyer_client, order, nonce='same-nonce')
+        code, body = callback(buyer_client, order, nonce=nonce)
         order.refresh_from_db()
         print(f'  第 {i} 次 -> HTTP {code} {body}')
         print(f'         订单 {order.status} | {balances(buyer_acc, seller_acc)}')
@@ -193,11 +188,11 @@ def main():
 
     step('附：幂等键跨订单复用')
     product = Product.objects.create(seller=seller, title='第二件演示商品', price=product.price, condition=product.condition)
-    code, body = api(buyer_client, 'post', ORDERS_URL, {'product_id': str(product.id)})
+    code, body = api(buyer_client, 'post', ORDERS_URL, {'product_id': str(product.id), 'listing_version': listing_version(product)})
     if code == 201:
         other = Order.objects.get(id=body['id'])
-        code, body = callback(buyer_client, other, nonce='same-nonce')
-        print(f'  新订单复用 nonce=same-nonce -> HTTP {code} {body}')
+        code, body = callback(buyer_client, other, nonce=nonce)
+        print(f'  新订单复用 同一 nonce -> HTTP {code} {body}')
         print('  结论：幂等键全局唯一，跨订单复用是冲突而不是重复投递')
 
 

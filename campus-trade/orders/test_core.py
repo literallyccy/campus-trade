@@ -81,7 +81,9 @@ class CoreFlows(Market, TestCase):
         self.assertEqual(top.status_code, 201)
         credit_url = BASE+'topups/'+top.json()['id']+'/demo-credit/'
         self.assertEqual(self.client.post(credit_url).status_code, 200)
-        r = self.client.post(BASE, {'product_id': pk, 'amount': '1'}, content_type='application/json')
+        version = self.client.get(f'/products/{pk}/').context['listing_version']
+        r = self.client.post(BASE, {'product_id': pk, 'amount': '1', 'listing_version': version},
+                             content_type='application/json')
         self.assertEqual((r.status_code, r.json()['amount']), (201, '60.00'))
         url = BASE+r.json()['id']+'/'
         self.assertEqual(self.client.post(url+'demo-pay/').status_code, 200)
@@ -150,7 +152,7 @@ class CoreFlows(Market, TestCase):
         self.client.force_login(self.buyer)
         self.assertEqual(self.client.post(self.url+'dispute/', {'reason': '需核实'}).status_code, 201)
         self.assertEqual(self.client.post(self.url+'confirm/').status_code, 409)
-        data = {'decision': 'release', 'review_round': 1}
+        data = {'decision': 'release', 'review_round': 1, 'reason': '符合交付条件'}
         def cast():
             return self.client.post(self.url+'vote/', data, content_type='application/json')
         self.assertEqual(cast().status_code, 403)
@@ -170,23 +172,23 @@ class CoreFlows(Market, TestCase):
         disputes.open_dispute(self.order.pk, self.seller, '核实')
         self.client.force_login(self.buyer)
         self.assertFalse(self.client.get(BASE+'disputes/').json()['cases'])
-        self.assertEqual(self.client.post(self.url+'vote/', {'decision': 'refund', 'review_round': 1},
+        self.assertEqual(self.client.post(self.url+'vote/', {'decision': 'refund', 'review_round': 1, 'reason': '商品破损'},
                                           content_type='application/json').status_code, 403)
 
     def test_disagreement_requires_fresh_review(self):
         self.shipped()
         case = disputes.open_dispute(self.order.pk, self.buyer, '运输损坏')
-        disputes.vote(self.order.pk, self.j1, 'refund', 1)
-        disputes.vote(self.order.pk, self.j2, 'release', 1)
+        disputes.vote(self.order.pk, self.j1, 'refund', 1, '实物破损')
+        disputes.vote(self.order.pk, self.j2, 'release', 1, '商品符合约定')
         case.refresh_from_db()
         self.assertEqual(case.status, 'manual')
         self.check_money(40, 60, 0)
         admin = User.objects.create_superuser('supervisor', password=None)
         disputes.reopen(self.order.pk, admin)
         with self.assertRaises(IllegalTransition):
-            disputes.vote(self.order.pk, self.j1, 'refund', 1)
+            disputes.vote(self.order.pk, self.j1, 'refund', 1, '实物破损')
         for judge in (self.j1, self.j2):
-            disputes.vote(self.order.pk, judge, 'refund', 2)
+            disputes.vote(self.order.pk, judge, 'refund', 2, '实物破损')
         self.check_money(100, 0, 0)
         self.assertEqual(Vote.objects.count(), 4)
         self.product.refresh_from_db()
@@ -195,10 +197,10 @@ class CoreFlows(Market, TestCase):
     def test_expired_dispute_never_credits(self):
         self.shipped()
         case = disputes.open_dispute(self.order.pk, self.buyer, '核实')
-        disputes.vote(self.order.pk, self.j1, 'release', 1)
+        disputes.vote(self.order.pk, self.j1, 'release', 1, '商品符合约定')
         Dispute.objects.filter(pk=case.pk).update(deadline=timezone.now())
         self.client.force_login(self.j2)
-        r = self.client.post(self.url+'vote/', {'decision': 'release', 'review_round': 1},
+        r = self.client.post(self.url+'vote/', {'decision': 'release', 'review_round': 1, 'reason': '符合交付条件'},
                              content_type='application/json')
         self.assertEqual(r.status_code, 409)
         case.refresh_from_db()
@@ -279,9 +281,9 @@ class ConcurrentFlows(Market, TransactionTestCase):
     def test_two_judges_and_duplicate_vote(self):
         self.shipped()
         disputes.open_dispute(self.order.pk, self.buyer, '破损')
-        self.race(lambda: disputes.vote(self.order.pk, self.j1, 'refund', 1),
-                  lambda: disputes.vote(self.order.pk, self.j1, 'refund', 1),
-                  lambda: disputes.vote(self.order.pk, self.j2, 'refund', 1))
+        self.race(lambda: disputes.vote(self.order.pk, self.j1, 'refund', 1, '实物破损'),
+                  lambda: disputes.vote(self.order.pk, self.j1, 'refund', 1, '实物破损'),
+                  lambda: disputes.vote(self.order.pk, self.j2, 'refund', 1, '实物破损'))
         self.assertEqual(Vote.objects.count(), 2)
         self.assertEqual(AuditEvent.objects.filter(action='dispute.refund').count(), 1)
         self.check_money(100, 0, 0)
@@ -330,9 +332,9 @@ class AdditionalChecks(Market, TestCase):
         self.client.force_login(self.buyer)
         self.assertEqual(self.client.post(self.url+'cancel/').status_code, 409)
         dispute = disputes.open_dispute(self.order.pk, self.buyer, '未发货')
-        disputes.vote(self.order.pk, self.j1, 'release', 1)
+        disputes.vote(self.order.pk, self.j1, 'release', 1, '商品符合约定')
         Membership.objects.filter(user=self.j1).update(role=Role.MEMBER)
-        disputes.vote(self.order.pk, self.j2, 'release', 1)
+        disputes.vote(self.order.pk, self.j2, 'release', 1, '商品符合约定')
         dispute.refresh_from_db()
         self.assertEqual(dispute.status, 'manual')
         self.check_money(40, 60, 0)
@@ -387,12 +389,12 @@ class AdditionalChecks(Market, TestCase):
     def test_no_partial_refund_if_audit_fails(self):
         self.shipped()
         disputes.open_dispute(self.order.pk, self.seller, '退款')
-        disputes.vote(self.order.pk, self.j1, 'refund', 1)
+        disputes.vote(self.order.pk, self.j1, 'refund', 1, '实物破损')
         with patch('core.audit.order_event', side_effect=RuntimeError), self.assertRaises(RuntimeError):
-            disputes.vote(self.order.pk, self.j2, 'refund', 1)
+            disputes.vote(self.order.pk, self.j2, 'refund', 1, '实物破损')
         self.check_money(40, 60, 0)
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, OrderStatus.DISPUTED)
         self.assertEqual(Vote.objects.count(), 1)
-        disputes.vote(self.order.pk, self.j2, 'refund', 1)
+        disputes.vote(self.order.pk, self.j2, 'refund', 1, '实物破损')
         self.check_money(100, 0, 0)

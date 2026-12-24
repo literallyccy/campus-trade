@@ -85,6 +85,7 @@ TEMPLATES = [
             'context_processors': [
                 'django.template.context_processors.csrf',
                 'django.template.context_processors.request',
+                'core.inbox.inbox_context',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
             ],
@@ -143,6 +144,10 @@ LOGOUT_REDIRECT_URL = 'accounts:login'
 # ---------------------------------------------------------------------------
 # Cookie：HttpOnly 防止脚本读取会话；SameSite=Lax 缓解跨站请求自动携带会话。
 # CSRF Cookie 同样设为 HttpOnly：页面脚本从 <meta name="csrf-token"> 读取令牌，不依赖该 Cookie。
+# 同一主机不同端口共用浏览器 Cookie。并行演示时隔离新旧实例。
+if not IS_PRODUCTION and env_bool('LOCAL_PREVIEW_ISOLATED', False):
+    SESSION_COOKIE_NAME = 'trade_preview_session'
+    CSRF_COOKIE_NAME = 'trade_preview_csrf'
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_HTTPONLY = True

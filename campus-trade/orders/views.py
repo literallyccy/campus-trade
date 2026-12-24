@@ -9,17 +9,24 @@
 """
 import json
 
+from django.conf import settings
 from django.db.models import Q
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from orders.models import Order
+from accounts.access import Role, has_role
+from catalog.models import Product
 from core.http import forbidden
+from orders.models import Order, OrderStatus
+from orders.services.expiry import PAYMENT_WINDOW
+from orders.services.gateway import demo_enabled
 from orders.services.limits import submission_retry_after
 from orders.services.ordering import (
     BalanceTooLow,
+    ListingChanged,
     OwnProduct,
     ProductNotFound,
     ProductUnavailable,
@@ -35,7 +42,7 @@ from orders.services.payment import (
     TimestampExpired,
     handle_callback,
 )
-from orders.services.settlement import IllegalTransition, NotParticipant, settle
+from orders.services.settlement import RECEIPT_WINDOW, IllegalTransition, NotParticipant, settle
 
 
 def _require_login(request):
@@ -86,11 +93,16 @@ def order_create(request):
             buyer=request.user,
             product_id=product_id,
             claimed_amount=payload.get('amount'),
+            expected_version=payload.get('listing_version') or '',
         )
     except ProductNotFound as exc:
         return JsonResponse({'error': 'product_not_found', 'detail': str(exc)}, status=404)
     except ProductUnavailable as exc:
         return JsonResponse({'error': 'product_unavailable', 'detail': str(exc)}, status=409)
+    except ListingChanged as exc:
+        return JsonResponse({
+            'error': 'listing_changed', 'detail': str(exc), 'current_price': str(exc.price),
+        }, status=409)
     except OwnProduct:
         return JsonResponse({'error': 'own_product', 'detail': '不能购买自己发布的商品'}, status=403)
     except BalanceTooLow:
@@ -109,6 +121,18 @@ def order_create(request):
 # ---------------------------------------------------------------------------
 # 订单详情：对象级权限（SR-03 / T-05）
 # ---------------------------------------------------------------------------
+def _actions(status, buyer, expired):
+    """仅提示当前可用的控件。写接口仍需锁定订单并重新核验操作者和状态。"""
+    if status == OrderStatus.PENDING_PAYMENT and buyer:
+        can_pay = demo_enabled() and settings.PAYMENT_GATEWAY_SECRET and not expired
+        return ['pay', 'cancel'] if can_pay else ['cancel']
+    if status == OrderStatus.PAID:
+        return ['dispute'] if buyer else ['ship', 'dispute']
+    if status == OrderStatus.SHIPPED:
+        return ['confirm', 'dispute'] if buyer else ['dispute']
+    return []
+
+
 @never_cache
 @require_GET
 def order_detail(request, order_id):
@@ -117,23 +141,48 @@ def order_detail(request, order_id):
         return denied
 
     # 在查询时限制可见范围，两种不可见情况共用同一条拒绝路径。
-    order = Order.objects.select_related('buyer', 'seller', 'dispute').filter(
+    order = Order.objects.select_related('buyer', 'seller', 'dispute', 'product', 'snapshot').filter(
         Q(buyer=request.user) | Q(seller=request.user), pk=order_id,
     ).first()
     if order is None:
         return JsonResponse({'error': 'forbidden'}, status=403)
 
     case = getattr(order, 'dispute', None)
+    buyer = request.user.pk == order.buyer_id
+    snapshot = getattr(order, 'snapshot', None)
+    product = snapshot
+    # 旧订单未留存描述。订单已取消或挂牌已撤回时，不跟随后续编辑。
+    if (not snapshot and order.status != OrderStatus.CANCELLED and order.product
+            and order.product.status != Product.Status.WITHDRAWN):
+        product = order.product
+    payment_deadline = order.created_at + PAYMENT_WINDOW if order.status == OrderStatus.PENDING_PAYMENT else None
+    expired = payment_deadline is not None and payment_deadline <= timezone.now()
+    receipt_deadline = (order.shipped_at + RECEIPT_WINDOW
+                        if order.status == OrderStatus.SHIPPED and order.shipped_at else None)
     return JsonResponse({
         'id': str(order.id),
         'status': order.status,
         'amount': str(order.amount_snapshot),
         'buyer': order.buyer.get_username(),
         'seller': order.seller.get_username(),
+        'viewer_role': 'buyer' if buyer else 'seller',
+        'product_title': product.title if product else None,
+        'product_photo': product.photo.url if product and product.photo else None,
+        'snapshot': {
+            'title': snapshot.title, 'description': snapshot.description,
+            'category': snapshot.category, 'condition': snapshot.condition,
+            'campus': snapshot.campus, 'photos': snapshot.gallery_urls,
+        } if snapshot else None,
+        'actions': [] if has_role(request.user, Role.AUDITOR) else _actions(order.status, buyer, expired),
+        'payment_deadline': payment_deadline,
+        'payment_expired': expired,
+        'receipt_deadline': receipt_deadline,
         'created_at': order.created_at.isoformat(),
         'tracking_number': order.tracking_number,
         'shipped_at': order.shipped_at,
         'dispute': case.status if case else None,
+        'dispute_reason': case.reason if case else None,
+        'resolved_at': case.resolved_at if case else None,
         'review_deadline': case.deadline if case else None,
         'review_round': case.review_round if case else None,
     })

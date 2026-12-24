@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load static %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'catalog/board.css' %}">{% endblock %}
+{% block content %}
+<div class="board">
+  <header class="board-head">
+    <div><p class="board-label">{% block section %}{% endblock %}</p>
+      <h1>{% block heading %}{% endblock %}</h1>
+    </div>
+    <nav aria-label="相关操作">{% block links %}{% endblock %}</nav>
+  </header>
+  {% block panel %}{% endblock %}
+  {% if page_obj.has_other_pages %}
+  <nav class="board-pages" aria-label="分页">
+    {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}">← 上一页</a>{% endif %}
+    <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}">下一页 →</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

@@ -4,6 +4,7 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 from django.views import View
 
+from core.inbox import new_note
 from orders.models import Order
 
 from .forms import OrderNoteForm
@@ -46,7 +47,8 @@ class OrderNotesView(LoginRequiredMixin, View):
                 {"order": order, "notes": order.notes.select_related("author"), "form": form},
                 status=400,
             )
-        OrderNote.objects.create(order=order, author=request.user, body=form.cleaned_data["body"])
+        note = OrderNote.objects.create(order=order, author=request.user, body=form.cleaned_data["body"])
+        new_note(note)
         messages.success(request, "留言已发表。")
         # 重定向到自身，避免刷新页面时重复提交。
         return redirect("notes:order-notes", order_id=order.pk)

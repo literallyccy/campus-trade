@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}资金流水 · 校园集市{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'catalog/me.css' %}">
+<link rel="stylesheet" href="{% static 'accounts/wallet.css' %}">
+{% endblock %}
+{% block content %}
+<div class="wallet">
+  <header class="my-intro">
+    <div>
+      <h1>资金<span>流水</span></h1>
+      <div class="account-links"><a href="{% url 'accounts:wallet' %}">← 我的钱包</a></div>
+    </div>
+    <dl class="balances">
+      <div><dt>可用余额</dt><dd><small>¥</small>{{ wallet.available|default:"0.00" }}</dd></div>
+      <div><dt>冻结金额</dt><dd><small>¥</small>{{ wallet.frozen|default:"0.00" }}</dd></div>
+    </dl>
+  </header>
+  <form method="get" class="ledger-filter">
+    <div>{{ form.kind.label_tag }}{{ form.kind }}</div>
+    <div>{{ form.reference.label_tag }}{{ form.reference }}</div>
+    <button id="ledger-search" class="btn" type="submit">查询</button>
+    <a href="{% url 'accounts:ledger' %}">清空筛选</a>
+  </form>
+  {{ form.kind.errors }}{{ form.reference.errors }}
+  <section aria-labelledby="ledger-title">
+    <div class="ledger-title">
+      <h2 class="h2" id="ledger-title">收支明细 <span class="mono">{{ page.paginator.count }}</span></h2>
+      <p>金额单位为元，变动额下方为该笔入账后的余额。</p>
+    </div>
+    <ol class="ledger-list">
+      {% for entry in page %}
+        <li class="ledger-entry">
+          <div class="ledger-meta">
+            <strong>{{ entry.get_kind_display }}</strong>
+            <time datetime="{{ entry.occurred_at|date:'c' }}">{{ entry.occurred_at|date:"Y-m-d H:i:s" }}</time>
+            {% if entry.kind == 'opening' %}
+              <span>首次记账时的账户余额，不计入收支。</span>
+            {% elif entry.kind == 'topup' %}
+              <span class="mono">{{ entry.reference }}</span>
+            {% elif entry.reference %}
+              <a class="mono" href="{% url 'catalog:order-page' entry.reference %}">{{ entry.reference }} ↗</a>
+            {% endif %}
+          </div>
+          <dl class="ledger-amounts">
+            {% include 'accounts/ledger_amount.html' with label='可用' delta=entry.available_delta balance=entry.available_after only %}
+            {% include 'accounts/ledger_amount.html' with label='冻结' delta=entry.frozen_delta balance=entry.frozen_after only %}
+            {% include 'accounts/ledger_amount.html' with label='总额' delta=entry.total_delta balance=entry.total_after only %}
+          </dl>
+        </li>
+      {% empty %}
+        <li class="no-credits">{% if form.reference.value or form.kind.value %}没有匹配的流水{% else %}暂无资金变动{% endif %}</li>
+      {% endfor %}
+    </ol>
+    {% if page.has_other_pages %}
+      <nav class="pager" aria-label="资金流水翻页">
+        {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">← 上一页</a>{% endif %}
+        <span class="now">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">下一页 →</a>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

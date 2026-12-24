@@ -1,8 +1,7 @@
 from functools import wraps
 
-from django.db.models import Q
+from django.db.models import Count, F, Q
 from django.http import JsonResponse
-from django.db.models import Count, F
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
@@ -66,6 +65,8 @@ def describe(case):
         'order_id': case.order_id, 'order_status': case.order.status,
         'status': case.status, 'reason': case.reason, 'deadline': case.deadline,
         'review_round': case.review_round, 'amount': case.order.amount_snapshot,
+        'evidence_count': (case.material_count if hasattr(case, 'material_count')
+                           else case.evidence.count()),
         'votes': (case.vote_count if hasattr(case, 'vote_count')
                   else case.votes.filter(review_round=case.review_round).count()),
     }
@@ -88,7 +89,7 @@ def queue(request):
         Q(order__buyer=user) | Q(order__seller=user))
     if has_role(user, Role.ARBITRATOR):
         qs = qs.filter(status=Dispute.Status.OPEN)
-    elif user.is_superuser:
+    elif user.is_superuser and user.is_active and not has_role(user, Role.AUDITOR):
         qs = qs.filter(status=Dispute.Status.MANUAL)
     else:
         return forbidden()
@@ -100,7 +101,10 @@ def queue(request):
         except ValueError:
             return JsonResponse({'error': 'invalid_cursor'}, status=400)
         qs = qs.filter(pk__gt=cursor)
-    qs = qs.annotate(vote_count=Count('votes', filter=Q(votes__review_round=F('review_round'))))
+    qs = qs.annotate(
+        vote_count=Count('votes', distinct=True, filter=Q(votes__review_round=F('review_round'))),
+        material_count=Count('evidence', distinct=True),
+    )
     return JsonResponse({'cases': [dict(describe(c), id=c.pk) for c in qs.order_by('pk')[:50]]})
 
 
@@ -111,7 +115,10 @@ def vote(request, order_id):
     number = request.data.get('review_round')
     if type(number) is not int or number < 1:
         raise ValueError
-    case, accepted = disputes.vote(order_id, request.user, request.data.get('decision'), number)
+    case, accepted = disputes.vote(
+        order_id, request.user, request.data.get('decision'), number,
+        request.data.get('reason'), request.data.get('evidence_count', 0),
+    )
     if not accepted:
         return JsonResponse({'error': 'deadline_passed'}, status=409)
     return JsonResponse(describe(case))

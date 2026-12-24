@@ -47,7 +47,10 @@ class CreateOrderTests(TestCase):
         self.product = _make_product(self.seller, price='30.00')
 
     def _place(self, payload=None):
+        from orders.snapshots import listing_version
         body = payload if payload is not None else {'product_id': self.product.id}
+        if body.get('product_id') == self.product.id:
+            body['listing_version'] = listing_version(self.product)
         return self.client.post(
             '/api/orders/',
             data=json.dumps(body),

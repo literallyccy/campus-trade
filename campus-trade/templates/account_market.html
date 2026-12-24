@@ -5,7 +5,13 @@
 {% block content %}
 <div id="personal" data-owner="{{ user.pk }}">
   <header class="my-intro">
-    <h1>我的<span>集市</span></h1>
+    <div>
+      <h1>我的<span>集市</span></h1>
+      <nav class="account-links" aria-label="我的账户">
+        <a href="{% url 'accounts:wallet' %}">我的钱包 ↗</a>
+        <a href="{% url 'accounts:password_change' %}">修改密码 ↗</a>
+      </nav>
+    </div>
     <dl class="balances">
       <div><dt>可用余额</dt><dd><small>¥</small>{{ wallet.available|default_if_none:"0.00"|default:"0.00" }}</dd></div>
       <div><dt>冻结金额</dt><dd><small>¥</small>{{ wallet.frozen|default_if_none:"0.00"|default:"0.00" }}</dd></div>
@@ -23,12 +29,16 @@
           <a data-local href="?tab={{ tab }}&amp;state={{ key }}"{% if key == state %} aria-current="true"{% endif %}>{{ label }}</a>
         {% endfor %}
       </nav>
-      {% if tab == 'posts' %}<a class="post-new" href="{% url 'catalog:product-create' %}">＋ 发布闲置</a>{% endif %}
+      {% if tab == 'posts' and user.membership.role != 'auditor' %}<a class="post-new" href="{% url 'catalog:product-create' %}">＋ 发布闲置</a>{% endif %}
     </div>
     <ol class="records">
       {% for row in page %}
         {% if tab == 'posts' %}
           {% include 'catalog/record.html' with item=row %}
+        {% elif row.snapshot %}
+          {% include 'catalog/record.html' with item=row.snapshot %}
+        {% elif row.status == 'cancelled' or row.product.status == 'withdrawn' %}
+          {% include 'catalog/record.html' with item=None %}
         {% else %}
           {% include 'catalog/record.html' with item=row.product %}
         {% endif %}
@@ -42,7 +52,8 @@
           {% elif tab == 'sales' %}
             <h2>还没有卖出记录</h2><a data-local href="?tab=posts">查看我的发布 ↗</a>
           {% else %}
-            <h2>还没有发布过商品</h2><a href="{% url 'catalog:product-create' %}">发布第一件闲置 ↗</a>
+            <h2>还没有发布过商品</h2>
+            {% if user.membership.role != 'auditor' %}<a href="{% url 'catalog:product-create' %}">发布第一件闲置 ↗</a>{% endif %}
           {% endif %}
         </li>
       {% endfor %}

@@ -8,6 +8,9 @@ from .models import Membership
 
 
 class MembershipForm(forms.ModelForm):
+    role = forms.ChoiceField(label='角色', choices=Role.choices)
+    campus = forms.CharField(label='校区', max_length=32, required=False)
+
     class Meta:
         model = Membership
         fields = ('user', 'role', 'campus')

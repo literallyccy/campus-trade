@@ -1,26 +1,18 @@
-{% extends "base.html" %}
-
-{% block title %}平台公告 · 校园二手担保交易平台{% endblock %}
-
-{% block content %}
-<h1>平台公告</h1>
-{% if notices %}
-  <ul class="notice-list">
-    {% for notice in notices %}
-      <li>
-        <a href="{% url 'notice:notice-detail' notice.pk %}">{{ notice.title }}</a>
-        <span class="notice-meta">{{ notice.campus|default:"全平台" }} · {{ notice.author.username }} · {{ notice.created_at|date:"Y-m-d H:i" }}</span>
-      </li>
-    {% endfor %}
-  </ul>
-  {% if is_paginated %}
-    <nav class="pagination">
-      {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">上一页</a>{% endif %}
-      <span>第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页</span>
-      {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">下一页</a>{% endif %}
-    </nav>
+{% extends "board.html" %}
+{% block title %}平台公告 · 校园二手{% endblock %}
+{% block section %}NOTICE BOARD{% endblock %}
+{% block heading %}平台公告{% endblock %}
+{% block links %}
+  {% if user.is_superuser or user.membership.role == "campus_admin" and user.membership.campus %}
+    <a href="{% url 'notice:notice-manage' %}">公告管理 ↗</a>
   {% endif %}
-{% else %}
-  <p class="empty">暂时没有公告。</p>
-{% endif %}
+{% endblock %}
+{% block panel %}
+{% for notice in notices %}
+  <a class="bulletin" href="{% url 'notice:notice-detail' notice.pk %}">
+    <time datetime="{{ notice.created_at|date:'c' }}">{{ notice.created_at|date:"Y.m.d" }}</time>
+    <strong>{{ notice.title }}</strong>
+    <span>{{ notice.campus|default:"全平台" }} · {{ notice.author.username }}</span><i aria-hidden="true">↗</i>
+  </a>
+{% empty %}<p class="board-empty">暂时没有公告。</p>{% endfor %}
 {% endblock %}

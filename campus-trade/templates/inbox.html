@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}站内通知 · 校园二手{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'catalog/inbox.css' %}">{% endblock %}
+{% block content %}
+<section class="inbox">
+  <header>
+    <h1>站内通知</h1>
+    {% if unread_total and latest %}
+      <form method="post" action="{% url 'inbox:read-all' %}">
+        {% csrf_token %}<input type="hidden" name="through" value="{{ latest }}">
+        <button id="read-all" type="submit">全部标为已读</button>
+      </form>
+    {% endif %}
+  </header>
+  <nav class="inbox-tabs" aria-label="筛选通知">
+    <a href="?group={% if only_unread %}&amp;unread=1{% endif %}" {% if not selected %}aria-current="page"{% endif %}>全部</a>
+    {% for value,label in groups %}
+      <a href="?group={{ value }}{% if only_unread %}&amp;unread=1{% endif %}" {% if selected == value %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+    <a href="?group={{ selected }}{% if not only_unread %}&amp;unread=1{% endif %}" {% if only_unread %}aria-current="true"{% endif %}>仅未读</a>
+  </nav>
+  {% for entry in page_obj %}
+    <form method="post" action="{% url 'inbox:open' entry.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="inbox-entry{% if not entry.read_at %} is-new{% endif %}">
+        <span class="inbox-type">{{ entry.get_group_display }}{% if not entry.read_at %}<b>未读</b>{% endif %}</span>
+        <span><strong>{{ entry.title }}</strong><span class="inbox-detail">{{ entry.detail }}</span></span>
+        <span class="inbox-meta"><time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:'Y.m.d H:i' }}</time>{% if entry.order_id %}<span>订单 #{{ entry.order_id|stringformat:"s"|slice:":8" }}</span>{% endif %}</span>
+        <span class="inbox-arrow" aria-hidden="true">↗</span>
+      </button>
+    </form>
+  {% empty %}
+    <p class="inbox-empty">{% if only_unread %}没有未读通知{% elif selected %}暂时没有这类通知{% else %}暂时没有通知{% endif %}</p>
+  {% endfor %}
+  {% if page_obj.has_other_pages %}
+    <nav class="inbox-pages" aria-label="翻页">
+      {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}">上一页</a>{% endif %}
+      <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}">下一页</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

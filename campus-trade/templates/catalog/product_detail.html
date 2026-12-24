@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}{{ product.title }} · 校园集市{% endblock %}
-{% block extra_head %}{% include "catalog/transition_head.html" %}{% endblock %}
+{% block extra_head %}
+{% include "catalog/transition_head.html" %}
+{% if can_order %}<link rel="stylesheet" href="{% static 'catalog/order.css' %}">{% endif %}
+{% endblock %}
 
 {% block content %}
 <nav class="item-nav" aria-label="商品导航">
@@ -55,11 +58,15 @@
     </dl>
     <div class="checkout">
       {% if can_order %}
-        <button type="button" class="btn" id="place-order" data-product-id="{{ product.pk }}">
+        <button type="button" class="btn" id="place-order" data-product-id="{{ product.pk }}"
+                data-listing-version="{{ listing_version }}" aria-haspopup="dialog">
           下单 · 冻结 {{ product.price }} 元 <span aria-hidden="true">→</span>
         </button>
         <p id="order-error" role="alert"></p>
+        <a id="refresh-listing" class="u-under" href="{% url 'catalog:product-detail' product.pk %}" hidden>刷新商品详情 ↗</a>
         <p class="trade-notice">确认收货后，货款才会转给卖家。</p>
+      {% elif user.membership.role == 'auditor' %}
+        <p>审计账号仅可查看商品。</p>
       {% elif already_ordered %}
         <p>该商品已被下单，暂时无法重复购买。</p>
       {% elif product.status == 'withdrawn' %}
@@ -74,6 +81,19 @@
     </div>
   </div>
 </article>
+{% if can_order %}
+<dialog id="checkout-dialog" aria-labelledby="checkout-title" aria-describedby="checkout-description">
+  <h2 id="checkout-title">确认订单</h2>
+  <p class="checkout-item">{{ product.title }}</p>
+  <p class="checkout-seller">{{ product.get_condition_display }} · 卖家 {{ product.seller.username }}</p>
+  <div class="checkout-price"><span>冻结金额</span><strong>¥{{ product.price }}</strong></div>
+  <p id="checkout-description">下单后将从可用余额中冻结这笔货款。取消待支付订单后，货款会退回可用余额。</p>
+  <div class="trade-buttons">
+    <button type="button" class="btn btn-ghost" id="checkout-back" autofocus>返回</button>
+    <button type="button" class="btn" id="confirm-order">确认下单</button>
+  </div>
+</dialog>
+{% endif %}
 {% if similar %}
 <section class="similar">
   <div class="similar-head">

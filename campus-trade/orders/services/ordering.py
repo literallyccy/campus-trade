@@ -27,12 +27,14 @@
 from decimal import Decimal
 
 from django.db import transaction
+from django.utils.crypto import constant_time_compare
 
 from core import audit
 
 from accounts.models import Account, InsufficientBalance
 from catalog.models import Product
 from orders.models import Order, OrderStatus
+from orders.snapshots import OrderSnapshot, gallery_names, listing_version
 
 
 class ProductNotFound(Exception):
@@ -51,8 +53,16 @@ class BalanceTooLow(Exception):
     """可用余额不足，上层映射为 400。"""
 
 
+class ListingChanged(Exception):
+    """要求买家重新打开详情确认，不为旧页面自动接受新价格。"""
+
+    def __init__(self, price):
+        self.price = price
+        super().__init__('商品信息有变化，请刷新后重新确认。')
+
+
 @transaction.atomic
-def create_order(*, buyer, product_id, claimed_amount=None) -> Order:
+def create_order(*, buyer, product_id, claimed_amount=None, expected_version=None) -> Order:
     """按商品挂牌价下一单，成功返回待支付订单。
 
     抛 ProductNotFound / ProductUnavailable / BalanceTooLow 时，
@@ -69,6 +79,16 @@ def create_order(*, buyer, product_id, claimed_amount=None) -> Order:
 
     if product.status != Product.Status.ON_SALE or Order.objects.filter(product=product).exclude(status=OrderStatus.CANCELLED).exists():
         raise ProductUnavailable(f'商品 {product.id} 已下架，不能下单')
+
+    # 网页/API 必须显式传版本，只有内部直接按现价建单时可省略。
+    # 与卖家编辑共用商品行锁，核对通过后至事务完成前挂牌不会再改变。
+    photos = gallery_names(product)
+    if expected_version is not None and (
+        not isinstance(expected_version, str) or len(expected_version) != 64
+        or not expected_version.isascii()
+        or not constant_time_compare(expected_version, listing_version(product, photos=photos))
+    ):
+        raise ListingChanged(product.price)
 
     # 2. 锁住买家账户行，再校验余额
     account = (
@@ -94,6 +114,7 @@ def create_order(*, buyer, product_id, claimed_amount=None) -> Order:
         amount_snapshot=amount,
         status=OrderStatus.PENDING_PAYMENT,
     )
+    OrderSnapshot.capture(order, product, photos)
     product.status = Product.Status.DELISTED
     product.save(update_fields=["status"])
     audit.order_event(order, "order.create", actor=buyer)

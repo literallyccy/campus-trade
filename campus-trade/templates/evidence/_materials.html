@@ -1,0 +1,21 @@
+<section class="dossier" aria-labelledby="evidence-heading">
+  <h2 id="evidence-heading">双方举证 <span class="mono">{{ materials|length }}</span></h2>
+  {% for item in materials %}
+    <article class="exhibit">
+      <header>
+        <h3>{% if item.author_id == case.order.buyer_id %}买家{% else %}卖家{% endif %}</h3>
+        <span>第 {{ item.review_round }} 轮</span>
+        <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:"Y-m-d H:i" }}</time>
+      </header>
+      <p>{{ item.body }}</p>
+      {% if item.photo_size %}
+        {% url 'evidence:image' case.order_id item.pk as image_url %}
+        <a href="{{ image_url }}" target="_blank" rel="noopener" class="exhibit-image">
+          <img src="{{ image_url }}" loading="lazy" alt="第 {{ forloop.counter }} 份举证照片">查看大图 ↗
+        </a>
+      {% endif %}
+    </article>
+  {% empty %}
+    <p class="dossier-empty">双方还没有提交材料。</p>
+  {% endfor %}
+</section>

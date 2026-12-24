@@ -15,35 +15,47 @@
 <form id="sell-editor" class="entry-form publish" method="post" enctype="multipart/form-data" action="{% if edit_mode %}{% url 'catalog:product-edit' product.pk %}{% else %}{% url 'catalog:product-create' %}{% endif %}" data-busy="{% if edit_mode %}正在保存{% else %}正在发布{% endif %}">
   {% csrf_token %}
   <div class="photo-column">
-    <label class="drop-zone" for="{{ form.photo.id_for_label }}">
-      <span id="photo-prompt">
-        <svg class="landscape" viewBox="0 0 200 125" aria-hidden="true">
-          <circle cx="145" cy="31" r="24" fill="var(--signal)"/>
-          <path d="M0 122 70 8l70 114Z" fill="currentColor"/>
-          <path d="M105 122 152 52l48 70Z" fill="var(--signal)"/>
-          <path d="M105 122 121 98l15 24Z" fill="white"/>
-        </svg>
-        <strong><span aria-hidden="true">＋</span> 添加商品照片</strong>
-        <span id="photo-help">选填 · JPG、PNG 或 WebP，最大 5 MB</span>
-      </span>
-      <canvas id="photo-preview" role="img" aria-label="商品照片预览" hidden></canvas>
-      <span id="replace-photo" hidden>更换照片 ↗</span>
-      {{ form.photo }}
-    </label>
-    <div class="photo-controls">
-      <span id="photo-feedback" role="status"></span>
-      <button type="button" id="clear-photo" hidden>移除照片</button>
+    <div class="photo-slots">
+      {% for field in form.photo_fields %}
+        <div class="photo-slot{% if forloop.first %} cover-slot{% endif %}">
+          <label class="drop-zone" for="{{ field.id_for_label }}">
+            <span class="slot-prompt"{% if forloop.first %} id="photo-prompt"{% endif %}{% if field.initial %} hidden{% endif %}>
+              {% if forloop.first %}
+                <svg class="landscape" viewBox="0 0 200 125" aria-hidden="true">
+                  <circle cx="145" cy="31" r="24" fill="var(--signal)"/>
+                  <path d="M0 122 70 8l70 114Z" fill="currentColor"/>
+                  <path d="M105 122 152 52l48 70Z" fill="var(--signal)"/>
+                  <path d="M105 122 121 98l15 24Z" fill="white"/>
+                </svg>
+                <strong><span aria-hidden="true">＋</span> 添加封面照片</strong>
+              {% else %}
+                <strong><span aria-hidden="true">＋</span> {{ field.label }}</strong>
+              {% endif %}
+            </span>
+            {% if field.initial %}<img class="saved-photo" src="{{ field.initial.url }}" alt="{{ field.label }}">{% endif %}
+            <canvas class="slot-preview" id="{{ field.name }}-preview" role="img" aria-label="{{ field.label }}预览" hidden></canvas>
+            <span class="slot-replace" id="replace-{{ field.name }}"{% if not field.initial %} hidden{% endif %}>更换照片 ↗</span>
+            {{ field }}
+          </label>
+          <div class="photo-controls">
+            <span id="{{ field.name }}-feedback" role="status"></span>
+            <button type="button" id="clear-{{ field.name }}" hidden>移除照片</button>
+            <input type="hidden" name="remove_{{ field.name }}" value="0">
+          </div>
+          {{ field.errors }}
+        </div>
+      {% endfor %}
     </div>
-    {{ form.photo.errors }}
+    <p id="photo-help">最多 3 张，第一张作为封面。支持 JPG、PNG、WebP，每张不超过 5 MB。</p>
     <div class="preview-line" hidden>
       <div><strong id="preview-title"></strong><small id="preview-category"></small></div>
       <b id="preview-price"></b>
     </div>
   </div>
   <div class="publish-fields">
-    {% if form.errors %}<p class="form-alert" role="alert">请检查标红的内容。如需照片，请重新选择。</p>{% endif %}
+    {% if form.errors %}<p class="form-alert" role="alert">请检查标红的内容。照片改动尚未保存，请重新选择。</p>{% endif %}
     {% if edit_mode %}
-      <p class="form-note">修改价格不会影响已经生成的订单。商品所在校区：{{ product.campus|default:"未分区" }}；不上传新照片时保留原照片。</p>
+      <p class="form-note">商品所属校区为{{ product.campus|default:"未分区" }}。保存后照片改动才会生效。</p>
     {% else %}
       <p class="form-note">发布后商品将归入你所在的校区（{{ seller_campus_name|default:"未分配校区，显示为未分区" }}）。</p>
     {% endif %}

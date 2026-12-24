@@ -52,7 +52,7 @@ def mine(request):
         elif state == "taken":
             rows = rows.filter(sale__isnull=False)
     else:
-        rows = rows.select_related("product", "seller", "buyer")
+        rows = rows.select_related("product", "snapshot", "seller", "buyer")
         closed = [OrderStatus.CANCELLED, OrderStatus.REFUNDED]
         if state == "open":
             rows = rows.exclude(status__in=[*closed, OrderStatus.COMPLETED])

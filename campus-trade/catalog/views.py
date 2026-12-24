@@ -1,8 +1,7 @@
-from pathlib import PurePosixPath
-
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
@@ -12,6 +11,7 @@ from django.views.generic import CreateView, DetailView, ListView, TemplateView,
 from accounts.access import Role
 from accounts.models import Membership
 from orders.models import Order, OrderStatus
+from orders.snapshots import gallery_names, listing_version
 
 from .forms import ProductEditForm, ProductForm
 from .models import Product
@@ -97,18 +97,6 @@ class ProductListView(ListView):
         return context
 
 
-def gallery_urls(photo):
-    """高分辨率图组按文件名归档，普通单图沿用原图。"""
-    if not photo:
-        return []
-    path = PurePosixPath(photo.name)
-    if path.parent != PurePosixPath("products/market100"):
-        return [photo.url]
-    folder = path.parent / "gallery" / path.stem
-    images = [str(folder / f"{index}.webp") for index in (1, 2, 3)]
-    return [photo.storage.url(name) for name in images if photo.storage.exists(name)] or [photo.url]
-
-
 class ProductDetailView(DetailView):
     """商品详情（公开页面）。
 
@@ -132,19 +120,25 @@ class ProductDetailView(DetailView):
         product = self.object
         user = self.request.user
         context["already_ordered"] = Order.objects.filter(product=product).exclude(status=OrderStatus.CANCELLED).exists()
-        context["gallery"] = gallery_urls(product.photo)
+        photos = gallery_names(product)
+        context["gallery"] = [product.photo.storage.url(name) for name in photos]
         context["similar"] = (
             Product.objects.filter(status=Product.Status.ON_SALE, category=product.category)
             .exclude(pk=product.pk).only("pk", "title", "photo", "price")[:4]
         )
+        read_only = getattr(getattr(user, "membership", None), "role", None) == Membership.Role.AUDITOR
         context["can_order"] = (
-            product.status == Product.Status.ON_SALE
+            not read_only
+            and product.status == Product.Status.ON_SALE
             and not context["already_ordered"]
             and user.is_authenticated
             and product.seller_id != user.pk
         )
+        if context["can_order"]:
+            context["listing_version"] = listing_version(product, photos=photos)
         context["can_edit"] = (
-            product.seller_id == user.pk
+            not read_only
+            and product.seller_id == user.pk
             and product.status in (Product.Status.ON_SALE, Product.Status.WITHDRAWN)
             and not context["already_ordered"]
         )
@@ -199,7 +193,7 @@ class ProductUpdateView(LoginRequiredMixin, UpdateView):
     template_name = "catalog/product_form.html"
 
     def get_object(self, queryset=None):
-        product = get_object_or_404(queryset or Product.objects, pk=self.kwargs["pk"])
+        product = get_object_or_404(queryset if queryset is not None else Product.objects, pk=self.kwargs["pk"])
         if product.seller_id != self.request.user.pk:
             raise PermissionDenied
         return product
@@ -216,8 +210,6 @@ class ProductUpdateView(LoginRequiredMixin, UpdateView):
         self.object = self.get_object(queryset=Product.objects.select_for_update())
         if not product_is_editable(self.object):
             return self.render_blocked(request)
-        # 照片不在表单中提交时会被置空，先记住原值以便保留。
-        self.original_photo = self.object.photo
         form = self.get_form()
         if form.is_valid():
             return self.form_valid(form)
@@ -234,8 +226,6 @@ class ProductUpdateView(LoginRequiredMixin, UpdateView):
         return context
 
     def form_valid(self, form):
-        if "photo" not in self.request.FILES:
-            form.instance.photo = self.original_photo
         messages.success(self.request, "商品已更新。")
         return super().form_valid(form)
 
@@ -262,7 +252,7 @@ class CampusOverviewView(LoginRequiredMixin, TemplateView):
     """校区管理员的辖区商品总览（FR-12，只读）。
 
     只统计与列出管理员所属校区的商品，不提供任何修改商品状态的操作：
-    商品的撤回与恢复由卖家本人完成，管理员下架商品需先由组长确定状态机方案。
+    商品的撤回与恢复由卖家本人完成。
     """
 
     template_name = "catalog/campus_overview.html"
@@ -285,7 +275,7 @@ class CampusOverviewView(LoginRequiredMixin, TemplateView):
         context["counts"] = counts
         context["status_rows"] = [(label, counts[code]) for code, label in Product.Status.choices]
         context["total"] = sum(counts.values())
-        context["products"] = (
-            products.select_related("seller").order_by("-created_at", "-id")[:50]
-        )
+        page = Paginator(products.select_related("seller").order_by("-created_at", "-id"), 30)
+        context["page_obj"] = page.get_page(self.request.GET.get("page"))
+        context["products"] = context["page_obj"].object_list
         return context

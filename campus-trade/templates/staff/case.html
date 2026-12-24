@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}案件 #{{ case.pk }} · 校园二手{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'staff/desk.css' %}">{% endblock %}
+{% block content %}
+<section class="desk">
+  <a class="desk-back" href="{% url 'staff:disputes' %}">← 返回案件列表</a>
+  <header class="desk-heading">
+    <h1>案件 <span class="mono">#{{ case.pk }}</span></h1>
+    <span class="desk-count">第 {{ case.review_round }} 轮 · {{ case.get_status_display }}</span>
+  </header>
+  <div class="case-detail">
+    <section>
+      <h2 class="label-cn">争议原因 · {% if case.requester_id == case.order.buyer_id %}买家{% else %}卖家{% endif %}发起</h2>
+      <p class="case-reason">{{ case.reason }}</p>
+      <dl class="case-facts">
+        <dt>订单号</dt><dd class="mono">{{ case.order_id }}</dd>
+        <dt>发起时间</dt><dd>{{ case.opened_at|date:"Y-m-d H:i" }}</dd>
+        <dt>本轮截止</dt><dd>{{ case.deadline|date:"Y-m-d H:i" }}</dd>
+        <dt>本轮投票</dt><dd>{{ case.vote_count }} / 2</dd>
+        <dt>发货时间</dt><dd>{{ case.order.shipped_at|date:"Y-m-d H:i"|default:"未记录" }}</dd>
+        <dt>物流单号</dt><dd class="mono">{{ case.order.tracking_number|default:"未记录" }}</dd>
+      </dl>
+      {% with snapshot=case.order.snapshot %}
+        <section class="dossier">
+          <h2>下单时的商品</h2>
+          {% if snapshot %}
+            <article class="exhibit">
+              <h3>{{ snapshot.title }}</h3>
+              <p class="evidence-help">{{ snapshot.category }} · {{ snapshot.condition }}{% if snapshot.campus %} · {{ snapshot.campus }}{% endif %}</p>
+              <p>{{ snapshot.description }}</p>
+              <div class="exhibit-gallery">
+                {% for url in snapshot.gallery_urls %}
+                  <a href="{{ url }}" target="_blank" rel="noopener" class="exhibit-image">
+                    <img src="{{ url }}" loading="lazy" alt="下单时的商品照片 {{ forloop.counter }}">查看大图 ↗
+                  </a>
+                {% endfor %}
+              </div>
+            </article>
+          {% else %}
+            <p class="dossier-empty">该订单未留存商品快照。</p>
+          {% endif %}
+        </section>
+      {% endwith %}
+      {% include 'evidence/_materials.html' %}
+    </section>
+    <section class="review-panel">
+      <h2 class="label-cn">冻结金额</h2>
+      <p class="review-value">¥{{ case.order.amount_snapshot }}</p>
+      {% if not manual and expired %}
+        <p>本轮已截止，等待系统转交人工处理。货款仍在冻结中。</p>
+      {% elif not manual and case.voted %}
+        <p>你已提交本轮意见。等待另一位仲裁员独立投票。</p>
+      {% else %}
+        <p>{% if manual %}重新开启后，货款保持冻结。旧票保留，仅新一轮的两票生效。{% else %}提交后不可修改。两票一致即执行退款或放款，意见不一致则转交人工处理。{% endif %}</p>
+        <form method="post">
+          {% csrf_token %}
+          {{ form.review_round }}
+          {% if form.review_round.errors %}<p role="alert">轮次无效，请刷新页面。</p>{% endif %}
+          {% if not manual %}
+            {{ form.evidence_count }}
+            {% if form.evidence_count.errors %}<p role="alert">材料数量无效，请刷新页面。</p>{% endif %}
+            <div class="field">
+              {{ form.decision.label_tag }}{{ form.decision }}{{ form.decision.errors }}
+            </div>
+            <div class="field">
+              {{ form.reason.label_tag }}{{ form.reason }}{{ form.reason.errors }}
+            </div>
+          {% endif %}
+          <label class="review-consent">{{ form.confirm }}<span>{{ form.confirm.label }}</span></label>
+          {{ form.confirm.errors }}
+          <button type="submit" id="submit-review" class="btn" name="operation" value="{% if manual %}reopen{% else %}vote{% endif %}">{% if manual %}重新开启复核{% else %}提交投票{% endif %}</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+</section>
+{% endblock %}

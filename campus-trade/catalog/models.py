@@ -51,6 +51,8 @@ class Product(models.Model):
     title = models.CharField("标题", max_length=100)
     # 描述按原文保存，渲染时由模板自动转义（SEC: T-04 SR-14）。
     photo = models.ImageField("实物照片", upload_to="products/%Y/%m/", blank=True)
+    detail_photo_1 = models.ImageField("细节图 1", upload_to="products/%Y/%m/", blank=True)
+    detail_photo_2 = models.ImageField("细节图 2", upload_to="products/%Y/%m/", blank=True)
     description = models.TextField("描述", blank=True, validators=[MaxLengthValidator(2000)])
     # 金额用 Decimal，禁止浮点；必须为正数，并由数据库检查约束兜底。
     price = models.DecimalField(

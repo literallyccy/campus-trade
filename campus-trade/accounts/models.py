@@ -107,6 +107,21 @@ class LoginFailures(models.Model):
     locked_until = models.DateTimeField(null=True)
 
 
+class Division(models.Model):
+    """同名学院可以存在于不同校区，成员归属随学院改名保持不变。"""
+    campus = models.CharField(max_length=32)
+    name = models.CharField(max_length=32)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['campus', 'name'], name='division_unique_per_campus'),
+        ]
+        ordering = ('name', 'pk')
+
+    def __str__(self):
+        return self.name
+
+
 class Membership(models.Model):
     """买卖双方由每笔订单确定。校区由受控分配，空值不具有任何辖区权限。"""
     class Role(models.TextChoices):
@@ -119,6 +134,8 @@ class Membership(models.Model):
                                 related_name='membership')
     role = models.CharField(max_length=16, choices=Role.choices, default=Role.MEMBER)
     campus = models.CharField(max_length=32, blank=True, db_index=True)
+    division = models.ForeignKey(Division, on_delete=models.PROTECT, related_name='members',
+                                 null=True, blank=True)
 
 
 class LeaveRequest(models.Model):
@@ -145,3 +162,6 @@ class LeaveRequest(models.Model):
             models.CheckConstraint(condition=models.Q(end__gte=models.F('start')), name='leave_valid_dates'),
             models.CheckConstraint(condition=~models.Q(applicant=models.F('reviewer')), name='leave_not_self'),
         ]
+
+
+from .ledger import LedgerEntry  # noqa: E402, F401

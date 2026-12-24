@@ -35,10 +35,17 @@ def assign(actor, user_id, role, campus):
     ).first()
     if not target:
         raise PermissionError
-    member, _ = Membership.objects.get_or_create(user=target)
+    member, _ = Membership.objects.select_for_update().get_or_create(user=target)
     before = f'{member.role}/{member.campus}'
+    if member.campus != campus or role != Role.MEMBER:
+        member.division = None
     member.role, member.campus = role, campus
     member.save()
+    # 已下单商品保留成交时的分区，未成交商品随卖家的校区更新。
+    from catalog.models import Product
+    Product.objects.filter(seller=target, status__in=[
+        Product.Status.ON_SALE, Product.Status.WITHDRAWN
+    ]).exclude(campus=campus).update(campus=campus)
     audit.record('role.change', f'user:{target.pk}', actor=actor, before=before,
                  after=f'{role}/{campus}')
     return member
@@ -56,6 +63,7 @@ class ReadOnlyAuditorMiddleware:
         if request.method in ('GET', 'HEAD', 'OPTIONS'):
             return None
         if request.resolver_match.view_name in {
+            'inbox:open', 'inbox:read-all',
             'accounts:logout', 'accounts:password_change',
             'orders:payment_callback', 'orders:topup_callback',
         }:

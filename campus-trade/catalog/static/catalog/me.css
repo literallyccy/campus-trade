@@ -90,3 +90,9 @@ html:has(#listing-confirm[open]) {overflow:hidden}
   .record-action button {padding:7px 13px}
 }
 @media(max-width:365px){.filters a,.post-new {padding-inline:5px;font-size:12px}.my-tabs span{font-size:11px}}
+.account-links {display:flex;gap:24px;flex-wrap:wrap;margin-top:16px}
+.account-links a {font-size:14px;font-weight:600;border-bottom:1px solid var(--hair);transition:border-color .18s,color .18s}
+.account-links a:hover {color:var(--signal);border-color:currentColor}
+.balances {max-width:100%}
+.balances dd {overflow-wrap:anywhere}
+.record-text small {overflow-wrap:anywhere}

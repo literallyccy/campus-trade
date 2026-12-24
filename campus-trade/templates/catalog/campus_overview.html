@@ -1,37 +1,25 @@
-{% extends "base.html" %}
-
-{% block title %}辖区商品总览 · 校园二手担保交易平台{% endblock %}
-
-{% block content %}
-<h1>辖区商品总览：{{ campus }}</h1>
-<p>本页为只读总览。商品的撤回与恢复由卖家本人操作；如需下架违规商品，请按组内约定的流程处理。</p>
-<p><a href="{% url 'notice:notice-manage' %}">公告管理</a> · <a href="{% url 'catalog:product-list' %}?campus={{ campus|urlencode }}">查看本校区的在售商品</a></p>
-
-<ul class="campus-counts">
-  <li>合计 {{ total }}</li>
-  {% for label, count in status_rows %}
-    <li>{{ label }}：{{ count }}</li>
-  {% endfor %}
-</ul>
-
-{% if products %}
-  <table>
-    <thead>
-      <tr><th>标题</th><th>价格</th><th>状态</th><th>卖家</th><th>发布时间</th></tr>
-    </thead>
-    <tbody>
-      {% for product in products %}
-        <tr>
-          <td><a href="{% url 'catalog:product-detail' product.pk %}">{{ product.title }}</a></td>
-          <td>{{ product.price }}</td>
-          <td>{{ product.get_status_display }}</td>
-          <td>{{ product.seller.username }}</td>
-          <td>{{ product.created_at|date:"Y-m-d H:i" }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p class="empty">本校区还没有商品。</p>
-{% endif %}
+{% extends "board.html" %}
+{% block title %}辖区商品总览 · 校园二手{% endblock %}
+{% block section %}{{ campus }} / CAMPUS{% endblock %}
+{% block heading %}辖区商品总览{% endblock %}
+{% block links %}
+  <a href="{% url 'district:index' %}">成员与学院</a>
+  <a href="{% url 'notice:notice-manage' %}">公告管理</a>
+  <a href="{% url 'catalog:product-list' %}?campus={{ campus|urlencode }}">校区集市 ↗</a>
+{% endblock %}
+{% block panel %}
+<div class="board-counts">
+  <strong>共 {{ total }} 件</strong>
+  {% for label, count in status_rows %}<span>{{ label }} {{ count }}</span>{% endfor %}
+</div>
+{% for product in products %}
+<div class="board-row">
+  <div>
+    {% if product.status == "on_sale" %}<a class="board-title" href="{% url 'catalog:product-detail' product.pk %}">{{ product.title }} ↗</a>
+    {% else %}<strong>{{ product.title }}</strong>{% endif %}
+    <p class="board-meta">{{ product.seller.username }} · {{ product.created_at|date:"Y.m.d H:i" }}</p>
+  </div>
+  <div class="board-ops"><span>{{ product.get_status_display }}</span><strong>¥{{ product.price }}</strong></div>
+</div>
+{% empty %}<p class="board-empty">本校区还没有商品。</p>{% endfor %}
 {% endblock %}

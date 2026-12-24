@@ -1,15 +1,15 @@
-{% extends "base.html" %}
-
-{% block title %}{{ notice.title }} · 校园二手担保交易平台{% endblock %}
-
-{% block content %}
-<article class="notice">
-  <h1>{{ notice.title }}</h1>
-  <p class="notice-meta">
-    {{ notice.campus|default:"全平台" }} · 发布人 {{ notice.author.username }} · {{ notice.created_at|date:"Y-m-d H:i" }}
-    {% if notice.status != 'published' %} · {{ notice.get_status_display }}{% endif %}
-  </p>
-  <div class="notice-body">{{ notice.body|linebreaks }}</div>
-  <p><a href="{% url 'notice:notice-list' %}">返回公告列表</a></p>
+{% extends "board.html" %}
+{% block title %}{{ notice.title }} · 平台公告{% endblock %}
+{% block section %}{{ notice.campus|default:"全平台" }} / 公告{% endblock %}
+{% block heading %}{{ notice.title }}{% endblock %}
+{% block links %}<a href="{% url 'notice:notice-list' %}">← 公告列表</a>{% endblock %}
+{% block panel %}
+<article class="board-split">
+  <div class="board-meta">
+    <p>发布人　{{ notice.author.username }}</p>
+    <time>{{ notice.updated_at|date:"Y.m.d H:i" }} 更新</time>
+    {% if notice.status != 'published' %}<p>已撤回</p>{% endif %}
+  </div>
+  <div class="board-text">{{ notice.body|linebreaks }}</div>
 </article>
 {% endblock %}

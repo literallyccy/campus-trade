@@ -15,6 +15,8 @@
       <a href="{% url 'catalog:order-page' row.pk %}">查看订单 ↗</a>
     {% elif row.sale %}
       <a href="{% url 'catalog:order-page' row.sale %}">查看订单 ↗</a>
+    {% elif user.membership.role == 'auditor' %}
+      <a href="{% url 'catalog:product-detail' row.pk %}">查看商品 ↗</a>
     {% elif row.is_on_sale or row.status == 'withdrawn' %}
       <form method="post" data-action="{% if row.is_on_sale %}withdraw{% else %}restore{% endif %}" action="{% if row.is_on_sale %}{% url 'accounts:change-listing' row.pk 'withdraw' %}{% else %}{% url 'accounts:change-listing' row.pk 'restore' %}{% endif %}">
         {% csrf_token %}

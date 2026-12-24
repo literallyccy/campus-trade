@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}审计日志 · 校园二手{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'staff/desk.css' %}">{% endblock %}
+{% block content %}
+<section class="desk">
+  <header class="desk-heading">
+    <h1>审计日志</h1>
+    <span class="desk-count">只读 · <b>{{ page.paginator.count }}</b> 条</span>
+  </header>
+  <form method="get" class="audit-filters" role="search">
+    {% for field in form %}
+      <div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+    {% endfor %}
+    <datalist id="actions">{% for action, name in actions %}<option value="{{ action }}">{{ name }}</option>{% endfor %}</datalist>
+    <button class="btn" type="submit" id="search-audit">查询</button>
+    <a class="desk-reset" href="{% url 'staff:audit' %}">清空</a>
+  </form>
+  {% if page.object_list %}
+    <div class="audit-grid desk-head" aria-hidden="true">
+      <span>时间 / 事件编号</span><span>操作 / 对象</span><span>来源 / 操作人</span><span>变更前 → 变更后</span><span>关联金额</span>
+    </div>
+    {% for event in page %}
+      <article class="audit-grid audit-event" aria-label="事件 {{ event.id }}">
+        <div class="audit-time"><time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"Y-m-d H:i:s" }}</time><small>#{{ event.id }}</small></div>
+        <div class="audit-action"><a href="{% querystring action=event.action page=None %}">{% if event.action_name %}{{ event.action_name }} · {% endif %}{{ event.action }}</a><small><a href="{% querystring target=event.target page=None %}">{{ event.target }}</a></small></div>
+        <div class="audit-actor">{{ event.source }}{% if event.actor_id %}<small><a href="{% querystring actor_id=event.actor_id page=None %}">用户 #{{ event.actor_id }}</a></small>{% endif %}</div>
+        <div class="audit-change">{% if event.before or event.after %}{{ event.before|default:"—" }} → {{ event.after|default:"—" }}{% else %}—{% endif %}</div>
+        <strong class="audit-amount">{% if event.amount != None %}¥{{ event.amount }}{% else %}—{% endif %}</strong>
+      </article>
+    {% endfor %}
+    {% include 'staff/_pages.html' %}
+  {% elif not form.errors %}
+    <p class="desk-empty">没有符合条件的审计记录。</p>
+  {% endif %}
+</section>
+{% endblock %}

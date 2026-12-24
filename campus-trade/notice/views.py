@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
@@ -7,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
 from django.urls import reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, DetailView, ListView
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from accounts.access import Role
 from accounts.models import Membership
@@ -19,12 +21,22 @@ from .models import Notice
 MAX_LISTED = 20
 
 
-def notice_admin_membership(user):
-    """返回可发布公告的校区管理员记录；没有所属校区的管理员不具备辖区权限。"""
-    if not getattr(user, "is_authenticated", False) or not user.is_active:
+@dataclass(frozen=True)
+class Scope:
+    # 空校区专指平台管理员，普通的空校区成员无法获得此对象。
+    campus: str
+
+
+def notice_admin_membership(user, *, lock=False):
+    if not user.is_authenticated or not user.is_active:
         return None
-    member = Membership.objects.filter(user_id=user.pk, role=Role.ADMIN).first()
-    return member if member and member.campus else None
+    if user.is_superuser:
+        return Scope("")
+    managers = Membership.objects.filter(user=user, role=Role.ADMIN).exclude(campus="")
+    if lock:
+        managers = managers.select_for_update()
+    member = managers.first()
+    return Scope(member.campus) if member else None
 
 
 def forbidden_page(request):
@@ -43,25 +55,18 @@ def visible_notices(user):
 
 
 def manageable_notices(member):
-    """校区管理员可管理的公告：全平台公告与本校区公告，含已撤回。"""
-    return Notice.objects.filter(Q(campus="") | Q(campus=member.campus))
+    owned = Q(campus=member.campus)
+    return Notice.objects.filter(owned | Q(campus="", status=Notice.Status.PUBLISHED))
 
 
 def can_manage(member, notice):
-    """全平台公告只有发布人本人可以撤回或恢复；校区公告由本校区管理员管理。"""
-    if notice.campus == "":
-        return notice.author_id == member.user_id
-    return notice.campus == member.campus
+    return member.campus == notice.campus
 
 
 class NoticeAdminRequiredMixin(LoginRequiredMixin):
-    """仅校区管理员可访问（SEC: T-12 SR-04，判定只在服务端）。
-
-    未登录跳转登录页；已登录但不是校区管理员时返回统一的 403 页面。
-    """
-
     def dispatch(self, request, *args, **kwargs):
-        if not notice_admin_membership(request.user):
+        self.scope = notice_admin_membership(request.user, lock=request.method == "POST")
+        if not self.scope:
             return self.handle_no_permission()
         return super().dispatch(request, *args, **kwargs)
 
@@ -97,25 +102,27 @@ class NoticeDetailView(DetailView):
 
 
 class NoticeCreateView(NoticeAdminRequiredMixin, CreateView):
-    """发布公告（仅校区管理员）。"""
-
     template_name = "notice/notice_form.html"
     form_class = NoticeForm
     success_url = reverse_lazy("notice:notice-list")
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["admin_campus"] = notice_admin_membership(self.request.user).campus
-        return context
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        choices = form.fields["scope"].choices
+        option = choices[0 if self.scope.campus else 1]
+        form.fields["scope"].choices = [option]
+        form.initial["scope"] = option[0]
+        return form
+
+    def post(self, request, *args, **kwargs):
+        if request.POST.get("scope") == "platform" and self.scope.campus:
+            return forbidden_page(request)
+        return super().post(request, *args, **kwargs)
 
     @transaction.atomic
     def form_valid(self, form):
-        member = notice_admin_membership(self.request.user)
-        if member is None:
-            return forbidden_page(self.request)
-        scope = form.cleaned_data.get("scope")
-        # 校区只来自登录用户的数据库记录：本校区或全平台（SEC: T-12 SR-04）。
-        form.instance.campus = "" if scope == "platform" else member.campus
+        scope = form.cleaned_data["scope"]
+        form.instance.campus = self.scope.campus
         form.instance.author = self.request.user
         form.instance.status = Notice.Status.PUBLISHED
         response = super().form_valid(form)
@@ -131,6 +138,25 @@ class NoticeCreateView(NoticeAdminRequiredMixin, CreateView):
         return response
 
 
+class NoticeEditView(NoticeAdminRequiredMixin, UpdateView):
+    model = Notice
+    template_name = "notice/notice_form.html"
+    fields = ["title", "body"]
+    success_url = reverse_lazy("notice:notice-manage")
+
+    def get_queryset(self):
+        qs = Notice.objects.filter(campus=self.scope.campus)
+        return qs.select_for_update() if self.request.method == "POST" else qs
+
+    @transaction.atomic
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        audit.record("notice.edit", f"notice:{self.object.pk}", actor=self.request.user,
+                     after=",".join(form.changed_data))
+        messages.success(self.request, "公告已更新。")
+        return response
+
+
 class NoticeStateView(NoticeAdminRequiredMixin, View):
     """撤回 / 恢复公告：只接受 POST，状态只允许在已发布与已撤回之间切换。"""
 
@@ -141,9 +167,7 @@ class NoticeStateView(NoticeAdminRequiredMixin, View):
 
     @transaction.atomic
     def post(self, request, *args, **kwargs):
-        member = notice_admin_membership(request.user)
-        if member is None:
-            return forbidden_page(request)
+        member = self.scope
         notice = get_object_or_404(Notice.objects.select_for_update(), pk=kwargs["pk"])
         if not can_manage(member, notice):
             return forbidden_page(request)
@@ -180,14 +204,14 @@ class NoticeManageView(NoticeAdminRequiredMixin, ListView):
     paginate_by = MAX_LISTED
 
     def get_queryset(self):
-        member = notice_admin_membership(self.request.user)
+        member = self.scope
         return (
             manageable_notices(member).select_related("author").order_by("-created_at", "-id")
         )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        member = notice_admin_membership(self.request.user)
+        member = self.scope
         # 模板无法按主键查字典，直接给每条公告挂上是否可管理的标记。
         for notice in context["notices"]:
             notice.can_manage = can_manage(member, notice)

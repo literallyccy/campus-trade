@@ -1,14 +1,17 @@
-{% extends "base.html" %}
-
-{% block title %}发布公告 · 校园二手担保交易平台{% endblock %}
-
-{% block content %}
-<h1>发布公告</h1>
-<p>校区公告只对本校区（{{ admin_campus }}）的成员可见；全平台公告对所有访问者可见。</p>
-<form method="post" action="{% url 'notice:notice-create' %}">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">发布</button>
-</form>
-<p><a href="{% url 'notice:notice-manage' %}">返回公告管理</a></p>
+{% extends "board.html" %}
+{% block title %}公告管理 · 校园二手{% endblock %}
+{% block section %}{{ view.scope.campus|default:"全平台" }} / 公告管理{% endblock %}
+{% block heading %}{% if object %}编辑公告{% else %}发布公告{% endif %}{% endblock %}
+{% block links %}<a href="{% url 'notice:notice-manage' %}">← 公告管理</a>{% endblock %}
+{% block panel %}
+<div class="board-split">
+  <div class="board-meta">
+    {% if view.scope.campus %}仅 {{ view.scope.campus }} 校区成员可见。{% else %}公开发布，未登录访客也能看到。{% endif %}
+    {% if object.status == "withdrawn" %}保存后仍为已撤回状态。{% endif %}
+  </div>
+  <form class="board-form" method="post">
+    {% csrf_token %}{{ form.as_p }}
+    <button class="board-primary" type="submit">{% if object %}保存修改{% else %}发布{% endif %} ↗</button>
+  </form>
+</div>
 {% endblock %}

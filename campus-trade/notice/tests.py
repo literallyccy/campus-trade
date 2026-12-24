@@ -152,8 +152,11 @@ class NoticeCreateTests(TestCase):
         self.assertEqual(notice.status, Notice.Status.PUBLISHED)
         self.assertEqual(self.audit_events(), [("notice.publish", f"notice:{notice.pk}", "campus", "published", self.admin.pk)])
 
-    def test_admin_publishes_platform_wide_notice(self):
-        self.assertEqual(self.publish(self.admin, {"scope": "platform"}).status_code, 302)
+    def test_platform_publication_requires_superuser(self):
+        self.assertEqual(self.publish(self.admin, {"scope": "platform"}).status_code, 403)
+        self.assertFalse(Notice.objects.exists())
+        root = User.objects.create_superuser(username="root")
+        self.assertEqual(self.publish(root, {"scope": "platform"}).status_code, 302)
         self.assertEqual(Notice.objects.get().campus, "")
 
     def test_campus_cannot_be_forged_in_request(self):
@@ -221,9 +224,11 @@ class NoticeStateTests(TestCase):
         self.assertEqual(self.campus_notice.status, Notice.Status.PUBLISHED)
         self.assertEqual(self.audit_actions(), [])
 
-    def test_platform_wide_notice_only_managed_by_its_author(self):
+    def test_platform_wide_notice_requires_platform_admin_even_for_old_author(self):
         self.assertEqual(self.withdraw(self.admin_b, self.platform_by_a).status_code, 403)
-        self.assertEqual(self.withdraw(self.admin_a, self.platform_by_a).status_code, 302)
+        self.assertEqual(self.withdraw(self.admin_a, self.platform_by_a).status_code, 403)
+        root = User.objects.create_superuser(username="root")
+        self.assertEqual(self.withdraw(root, self.platform_by_a).status_code, 302)
         self.platform_by_a.refresh_from_db()
         self.assertEqual(self.platform_by_a.status, Notice.Status.WITHDRAWN)
 
@@ -277,3 +282,19 @@ class NoticeManagePageTests(TestCase):
         self.assertEqual(self.client.get(self.url).status_code, 302)
         self.client.force_login(make_user("member", Role.MEMBER, "A"))
         self.assertEqual(self.client.get(self.url).status_code, 403)
+
+
+    def test_edit_is_scoped_and_does_not_change_author_or_visibility(self):
+        self.client.force_login(self.admin_a)
+        payload = {"title": "新标题", "body": "更新", "campus": "", "author": self.admin_b.pk}
+        for item in (self.foreign_campus, self.foreign_platform):
+            url = reverse("notice:notice-edit", args=[item.pk])
+            self.assertEqual(self.client.post(url, payload).status_code, 404)
+        url = reverse("notice:notice-edit", args=[self.withdrawn.pk])
+        self.assertEqual(self.client.post(url, payload).status_code, 302)
+        self.withdrawn.refresh_from_db()
+        self.assertEqual(self.withdrawn.title, "新标题")
+        self.assertEqual(self.withdrawn.campus, "A")
+        self.assertEqual(self.withdrawn.author, self.admin_a)
+        self.assertEqual(self.withdrawn.status, Notice.Status.WITHDRAWN)
+        self.assertEqual(AuditEvent.objects.filter(action="notice.edit").count(), 1)

@@ -4,8 +4,8 @@
     - 全平台公告（campus 为空）对所有人可见，包括未登录访问者；
     - 校区公告只对本校区成员与该校区管理员可见；
     - 已撤回的公告对普通访问者不可见。
-权限（SEC: T-12 SR-04）：发布、撤回、恢复只允许有所属校区的校区管理员，
-校区与作者一律由服务端根据登录用户的 Membership 写入，不采信请求体。
+权限（SEC: T-12 SR-04）：平台管理员管理全平台公告，校区管理员管理本校区公告，
+校区与作者一律由服务端根据登录用户的权限 写入，不采信请求体。
 """
 from django.conf import settings
 from django.core.validators import MaxLengthValidator

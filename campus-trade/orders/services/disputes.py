@@ -7,11 +7,12 @@ from django.utils import timezone
 from accounts.access import Role, has_role
 from accounts.models import Account, Membership
 from core import audit
-from orders.models import Dispute, OrderStatus, Vote
+from orders.models import Dispute, Evidence, OrderStatus, Vote
 from .order_flow import IllegalTransition, NotParticipant, advance_locked, locked_order
 from .settlement import _release_locked
 
 REVIEW_WINDOW = timedelta(hours=24)
+MAX_EVIDENCE_PER_PARTY = 10  # 各方在每一轮单独计数。
 
 
 @transaction.atomic
@@ -70,8 +71,40 @@ def reopen(order_id, actor):
     return case
 
 
+def clean_explanation(text, limit=500):
+    if not isinstance(text, str):
+        raise ValueError
+    text = text.replace('\r\n', '\n').strip()
+    if not text or len(text) > limit or any(
+        not ch.isprintable() and ch not in '\n\t\u3000' for ch in text
+    ):
+        raise ValueError
+    return text
+
+
 @transaction.atomic
-def vote(order_id, actor, decision, review_round):
+def submit_evidence(order_id, actor, review_round, body, photo=None):
+    # 先锁订单再锁争议，与投票串行，避免两位复核人员收到不同的材料。
+    order = locked_order(order_id)
+    if (not actor.is_active or actor.pk not in (order.buyer_id, order.seller_id)
+            or has_role(actor, Role.AUDITOR)):
+        raise NotParticipant
+    case = _case(order)
+    if (order.status != OrderStatus.DISPUTED or case.status != Dispute.Status.OPEN
+            or review_round != case.review_round or case.deadline <= timezone.now()
+            or case.votes.filter(review_round=case.review_round).exists()):
+        raise IllegalTransition
+    if case.evidence.filter(author=actor, review_round=review_round).count() >= MAX_EVIDENCE_PER_PARTY:
+        raise IllegalTransition('本轮举证数量已达上限')
+    row = Evidence.objects.create(dispute=case, author=actor, review_round=review_round,
+                                  body=clean_explanation(body, 1000), photo=photo)
+    audit.record('dispute.evidence', f'order:{order.pk}', actor=actor,
+                 before=str(review_round), after=f'evidence:{row.pk}')
+    return row
+
+
+@transaction.atomic
+def vote(order_id, actor, decision, review_round, reason, evidence_count=0):
     order = locked_order(order_id)
     if not has_role(actor, Role.ARBITRATOR) or actor.pk in (order.buyer_id, order.seller_id):
         raise NotParticipant
@@ -97,9 +130,15 @@ def vote(order_id, actor, decision, review_round):
         return case, False
     if decision not in Vote.Decision.values:
         raise ValueError
+    reason = clean_explanation(reason)
+    # 材料只追加。首票前若新增举证，复核人必须刷新并核对最新材料。
+    if type(evidence_count) is not int or evidence_count < 0:
+        raise ValueError
+    if case.evidence.count() != evidence_count:
+        raise IllegalTransition('材料已更新，请重新核对')
     if previous and previous.arbitrator_id == actor.pk:
         raise IllegalTransition('同一人不能重复投票')
-    Vote.objects.create(dispute=case, arbitrator=actor, decision=decision,
+    Vote.objects.create(dispute=case, arbitrator=actor, decision=decision, reason=reason,
                         review_round=case.review_round)
     audit.record('dispute.vote', f'order:{order.pk}', actor=actor,
                  before=str(case.review_round), after=decision)

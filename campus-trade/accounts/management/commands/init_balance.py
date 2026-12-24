@@ -16,6 +16,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 
 from accounts.models import Account
+from core import audit
 
 User = get_user_model()
 
@@ -54,10 +55,13 @@ class Command(BaseCommand):
         account, created = Account.objects.select_for_update().get_or_create(user=user)
         if account.frozen:
             raise CommandError('存在冻结资金，禁止重置')
+        delta = amount - account.available
         account.available = amount
         account.frozen = Decimal('0.00')
         account.total = amount
         account.save()
+        if delta:
+            audit.record('account.reset', f'user:{user.pk}', source='fixture', amount=delta)
 
         action = '创建并初始化' if created else '重置'
         self.stdout.write(self.style.SUCCESS(

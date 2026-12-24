@@ -14,7 +14,7 @@ class OrderNoteForm(forms.Form):
     )
 
     def clean_body(self):
-        body = self.cleaned_data["body"]
+        body = self.cleaned_data["body"].replace("\r\n", "\n")
         # 只允许换行与制表符，其余控制字符一律拒绝，避免把不可见字符带入记录。
         if any(ord(char) < 32 and char not in "\n\t" for char in body):
             raise forms.ValidationError("留言中不能包含控制字符。")

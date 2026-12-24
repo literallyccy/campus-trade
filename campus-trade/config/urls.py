@@ -28,6 +28,10 @@ def health(request):
 
 
 urlpatterns = [
+    path('inbox/', include('core.inbox_urls')),
+    path('evidence/', include('orders.evidence_urls')),
+    path('staff/', include('core.staff_urls')),
+    path('campus/members/', include('accounts.district_urls')),
     path('admin/', admin.site.urls),
     path('health/', health, name='health'),
     path('api/orders/', include('orders.urls')),

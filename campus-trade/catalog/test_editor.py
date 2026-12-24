@@ -47,3 +47,31 @@ class EditorTests(TestCase):
         page = self.client.post(self.url, {**self.data, "photo": invalid})
         self.assertContains(page, "无法读取图片")
         self.assertFalse(Product.objects.exists())
+
+    def test_three_images_keep_and_promote_existing_files(self):
+        def upload(color):
+            image = BytesIO()
+            Image.new('RGB', (60, 60), color).save(image, format='PNG')
+            return SimpleUploadedFile('view.png', image.getvalue(), content_type='image/png')
+
+        with TemporaryDirectory() as folder, self.settings(MEDIA_ROOT=folder):
+            self.assertEqual(self.client.post(self.url, {
+                **self.data, 'photo': upload('red'), 'detail_photo_1': upload('blue'),
+                'detail_photo_2': upload('green'),
+            }).status_code, 302)
+            product = Product.objects.get()
+            edit = reverse("catalog:product-edit", args=[product.pk])
+            detail = reverse("catalog:product-detail", args=[product.pk])
+            urls = self.client.get(detail).context['gallery']
+            self.assertEqual(len(set(urls)), 3)
+            self.assertEqual(self.client.post(edit, self.data).status_code, 302)
+            self.assertEqual(self.client.get(detail).context['gallery'], urls)
+            self.client.post(edit, {**self.data, 'remove_photo': '1'})
+            self.assertEqual(self.client.get(detail).context['gallery'], urls[1:])
+            self.client.post(edit, {**self.data, 'remove_photo': '1', 'remove_detail_photo_1': '1'})
+            self.assertEqual(self.client.get(detail).context['gallery'], [])
+
+    def test_invalid_details_cannot_publish(self):
+        page = self.client.post(self.url, {**self.data, 'detail_photo_2': SimpleUploadedFile('bad.png', b'x')})
+        self.assertContains(page, '无法读取图片')
+        self.assertFalse(Product.objects.exists())

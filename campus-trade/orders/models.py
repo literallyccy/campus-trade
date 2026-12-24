@@ -124,6 +124,7 @@ class Vote(models.Model):
     dispute = models.ForeignKey(Dispute, on_delete=models.PROTECT, related_name='votes')
     arbitrator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     decision = models.CharField(max_length=8, choices=Decision.choices)
+    reason = models.CharField(max_length=500, blank=True)  # 历史投票无理由，新投票在服务层必填。
     created_at = models.DateTimeField(auto_now_add=True)
     review_round = models.PositiveIntegerField()
 
@@ -154,3 +155,7 @@ class TopUp(models.Model):
                 models.Q(credited_at__isnull=False, nonce__isnull=False)
             ), name='topup_credit_has_nonce'),
         ]
+
+
+from .evidence import Evidence  # noqa: E402,F401
+from .snapshots import OrderSnapshot  # noqa: E402,F401

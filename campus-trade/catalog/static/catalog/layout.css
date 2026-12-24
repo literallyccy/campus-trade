@@ -1030,3 +1030,35 @@ html {scrollbar-gutter:stable}
   .market-entry .exchange-print path:nth-child(2) {--offset:16px}
   .nav a:active {transform:scale(.97)}
 }
+
+/* 校区与关键词共享一个搜索区，窄屏时缩短分区标签。 */
+.search #campus-select {width:auto;max-width:8.5em;min-width:0;border:0;border-right:1px solid var(--hair);border-radius:0;background:var(--paper);padding:.4rem .5rem .4rem 0;font:600 .85rem var(--sans);text-overflow:ellipsis;color:var(--ink)}
+@media(max-width:960px){
+  .site-header .bar {gap:0 .6rem}
+  .site-header .nav {align-items:center}
+  .site-header .nav :is(a,button) {padding:14px 8px}
+  .site-header .nav a::after {bottom:6px;left:8px;right:8px}
+  .brand .en {display:none}
+  .search label[for="campus-select"] {position:absolute;clip-path:inset(50%)}
+  .search #campus-select {max-width:6.8em}
+}
+@media(max-width:580px){
+  .site-header .bar {display:block}
+  .site-header .brand {padding:10px 0 2px}
+  .site-header .brand .en {display:inline}
+  .site-header .nav {justify-content:space-between;gap:2px}
+  .site-header .nav :is(a,button) {font-size:.78rem;padding:10px 2px;letter-spacing:0}
+  .site-header .nav a::after {bottom:3px;left:2px;right:2px}
+  .site-header .nav a.who {max-width:23vw}
+  .search {gap:6px}
+}
+
+.site-header .nav .inbox-link {display:inline-flex;align-items:center;gap:4px}
+#inbox-badge:not([hidden]) {
+  display:inline-block;min-width:1.28em;padding:2px 4px;background:#c52216;color:white;
+  text-align:center;font:600 11px/1.1 var(--mono);letter-spacing:0;border-radius:2px
+}
+@media(max-width:800px) {
+  .site-header .nav {flex-wrap:wrap}
+  .site-header .nav .inbox-link {gap:2px}
+}

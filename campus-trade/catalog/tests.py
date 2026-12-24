@@ -400,7 +400,7 @@ class ProductDetailTests(TestCase):
         client.force_login(buyer)
         page = client.get(self.url)
         token = CSRF_META.search(page.content.decode()).group(1)
-        payload = json.dumps({"product_id": self.product.pk})
+        payload = json.dumps({"product_id": self.product.pk, "listing_version": page.context["listing_version"]})
 
         denied = client.post("/api/orders/", data=payload, content_type="application/json")
         self.assertEqual(denied.status_code, 403)

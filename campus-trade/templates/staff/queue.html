@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if manual %}人工复核{% else %}争议仲裁{% endif %} · 校园二手{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'staff/desk.css' %}">{% endblock %}
+{% block content %}
+<section class="desk">
+  <header class="desk-heading">
+    <h1>{% if manual %}人工复核{% else %}争议仲裁{% endif %}</h1>
+    <span class="desk-count"><b>{{ page.paginator.count }}</b> 件</span>
+  </header>
+  <p class="desk-intro">{% if manual %}复核超时或投票未达成有效一致意见的案件。核实后可重新开启一轮仲裁。{% else %}按复核截止时间排列，已投票的案件排在最后。两名仲裁员意见一致后执行结算。{% endif %}</p>
+  {% if page.object_list %}
+    <div class="desk-grid desk-head" aria-hidden="true">
+      <span>案件 / 轮次</span><span>争议原因</span><span>冻结金额</span><span>本轮截止时间</span><span>进度</span>
+    </div>
+    {% for case in page %}
+      <a class="desk-grid case-link" href="{% url 'staff:case' case.order_id %}">
+        <span class="case-num"><b class="mono">#{{ case.pk }}</b> 第 {{ case.review_round }} 轮</span>
+        <span class="case-summary">{{ case.reason|truncatechars:64 }}</span>
+        <strong>¥{{ case.order.amount_snapshot }}</strong>
+        <time datetime="{{ case.deadline|date:'c' }}">{{ case.deadline|date:"m-d H:i" }}</time>
+        <span class="case-flag">{% if manual %}待处理{% elif case.deadline <= now %}已超时{% elif case.voted %}已投票{% else %}待投票{% endif %} <span aria-hidden="true">↗</span></span>
+      </a>
+    {% endfor %}
+    {% include 'staff/_pages.html' %}
+  {% else %}
+    <p class="desk-empty">暂时没有需要{% if manual %}人工处理{% else %}复核{% endif %}的案件。</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -7,8 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from accounts.models import Account
 from catalog.models import Product
-from orders.models import OrderStatus
-from orders.services.order_flow import transition
+from orders.services.order_flow import ship
 from orders.services.ordering import create_order
 from orders.services.payment import compute_signature, handle_callback
 from orders.services.settlement import settle
@@ -23,7 +22,7 @@ def create_purchases(seller, buyer):
         ts, nonce = str(int(time.time())), uuid4().hex
         handle_callback(body=body, timestamp=ts, nonce=nonce,
                         signature=compute_signature(body, ts, nonce))
-        transition(order.pk, OrderStatus.SHIPPED)
+        ship(order.pk, seller, f"LOCAL-{product.pk:05d}")
         if completed:
             settle(order.pk, buyer)
 

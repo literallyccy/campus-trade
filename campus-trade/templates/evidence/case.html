@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}争议详情 · 校园二手{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'staff/desk.css' %}">{% endblock %}
+{% block content %}
+<section class="desk">
+  <a class="desk-back" href="{% url 'catalog:order-page' case.order_id %}">← 返回订单详情</a>
+  <header class="desk-heading">
+    <h1>争议详情</h1>
+    <span class="desk-count">第 {{ case.review_round }} 轮 · {{ case.get_status_display }}</span>
+  </header>
+  <div class="case-detail">
+    <section>
+      <h2 class="label-cn">{% if case.requester_id == case.order.buyer_id %}买家{% else %}卖家{% endif %}发起争议</h2>
+      <p class="case-reason">{{ case.reason }}</p>
+      <dl class="case-facts">
+        <dt>订单号</dt><dd class="mono">{{ case.order_id }}</dd>
+        <dt>交易金额</dt><dd>¥{{ case.order.amount_snapshot }}</dd>
+        <dt>发起时间</dt><dd>{{ case.opened_at|date:"Y-m-d H:i" }}</dd>
+        {% if case.resolved_at %}
+          <dt>裁决时间</dt><dd>{{ case.resolved_at|date:"Y-m-d H:i" }}</dd>
+        {% else %}
+          <dt>本轮截止</dt><dd>{{ case.deadline|date:"Y-m-d H:i" }}</dd>
+        {% endif %}
+      </dl>
+      {% include 'evidence/_materials.html' %}
+    </section>
+    <section class="review-panel">
+      {% if case.status == 'resolved' %}
+        <h2>裁决结果</h2>
+        <p class="verdict">{% if case.order.status == 'refunded' %}已退款给买家{% else %}已放款给卖家{% endif %}</p>
+        <h3 class="label-cn">裁决理由</h3>
+        {% for decision in decisions %}
+          <article class="exhibit">
+            <header><h4>仲裁意见 {{ forloop.counter }} · {{ decision.get_decision_display }}</h4></header>
+            <p>{{ decision.reason|default:"历史投票未记录理由。" }}</p>
+          </article>
+        {% endfor %}
+      {% elif can_submit %}
+        <h2>提交举证</h2>
+        <p class="evidence-help">本轮还可提交 {{ remaining }} 份材料。首位仲裁员投票后停止举证。提交后不可修改，交易双方和复核人员可见，请遮盖手机号、地址等隐私信息。</p>
+        <form method="post" enctype="multipart/form-data" id="evidence-form">
+          {% csrf_token %}
+          {{ form.review_round }}
+          {% if form.review_round.errors %}<p role="alert">轮次无效，请刷新页面。</p>{% endif %}
+          <div class="field">
+            {{ form.body.label_tag }}{{ form.body }}{{ form.body.errors }}
+          </div>
+          <div class="field">
+            {{ form.photo.label_tag }}{{ form.photo }}{{ form.photo.errors }}
+            <p class="evidence-help" id="photo-help">每份可附一张 JPG、PNG 或 WebP 照片，最大 5 MB。</p>
+          </div>
+          <button class="btn" type="submit" id="submit-evidence">提交材料</button>
+        </form>
+      {% elif quota_reached %}
+        <h2>本轮举证已达上限</h2>
+        <p class="evidence-help">已提交的材料可在本页查看。裁决后，双方可在这里查看结果和理由。</p>
+      {% elif case.status == 'manual' %}
+        <h2>等待人工处理</h2>
+        <p class="evidence-help">货款仍在冻结中。复核重新开启后，双方可以继续补充材料。</p>
+      {% else %}
+        <h2>本轮已停止举证</h2>
+        <p class="evidence-help">货款仍在冻结中。裁决后，双方可在这里查看结果和理由。</p>
+      {% endif %}
+    </section>
+  </div>
+</section>
+{% endblock %}

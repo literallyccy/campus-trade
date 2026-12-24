@@ -1,0 +1,7 @@
+<div>
+  <dt>{{ label }}</dt>
+  <dd>
+    <strong{% if not delta %} class="unchanged"{% endif %}>{% if delta > 0 %}+{% endif %}{{ delta|floatformat:2 }}</strong>
+    <span>余 {{ balance|floatformat:2 }}</span>
+  </dd>
+</div>

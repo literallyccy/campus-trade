@@ -1,0 +1,50 @@
+{% extends "board.html" %}
+{% block title %}成员与学院 · 校园二手{% endblock %}
+{% block section %}{{ campus }} / CAMPUS{% endblock %}
+{% block heading %}成员与学院{% endblock %}
+{% block links %}<a href="{% url 'catalog:campus-overview' %}">← 辖区总览</a>{% endblock %}
+{% block panel %}
+<div class="board-split">
+  <section>
+    <h2 class="h2">学院分区</h2>
+    <form method="post" class="board-line" action="{% url 'district:create' %}">
+      {% csrf_token %}<input name="name" aria-label="新学院名称" placeholder="学院名称" required maxlength="32">
+      <button type="submit">新增</button>
+    </form>
+    {% for unit in divisions %}
+    <details class="board-unit">
+      <summary>{{ unit.name }} · {{ unit.size }} 人</summary>
+      <form class="board-line" action="{% url 'district:edit' unit.pk %}" method="post">
+        {% csrf_token %}<input name="name" aria-label="更新学院名称" value="{{ unit.name }}" required maxlength="32">
+        <button type="submit">改名</button>
+        {% if not unit.size %}<button type="submit" name="operation" value="remove">移除</button>{% endif %}
+      </form>
+    </details>
+    {% endfor %}
+  </section>
+  <section>
+    <h2 class="h2">本校区成员 · {{ page_obj.paginator.count }}</h2>
+    <form method="get" class="board-line">
+      <input type="search" name="q" aria-label="搜索成员" placeholder="搜索用户名" value="{{ query }}" maxlength="150">
+      <select name="division" aria-label="按学院筛选">
+        <option value="">所有学院</option>
+        <option value="none"{% if selected == "none" %} selected{% endif %}>未分配</option>
+        {% for unit in divisions %}<option value="{{ unit.pk }}"{% if selected == unit.pk|stringformat:"s" %} selected{% endif %}>{{ unit.name }}</option>{% endfor %}
+      </select><button type="submit">筛选</button>
+    </form>
+    {% for person in page_obj %}
+      <div class="board-row">
+        <strong>{{ person.user.username }}</strong>
+        <form class="board-line" method="post" action="{% url 'district:place' person.pk %}">
+          {% csrf_token %}
+          <select name="division" aria-label="{{ person.user.username }} 的学院">
+            <option value="">未分配</option>
+            {% for unit in divisions %}<option value="{{ unit.pk }}"{% if person.division_id == unit.pk %} selected{% endif %}>{{ unit.name }}</option>{% endfor %}
+          </select>
+          <button type="submit">保存</button>
+        </form>
+      </div>
+    {% empty %}<p class="board-empty">没有匹配的成员。</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

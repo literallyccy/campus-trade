@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}我的钱包 · 校园集市{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'catalog/editor.css' %}">
+<link rel="stylesheet" href="{% static 'catalog/me.css' %}">
+<link rel="stylesheet" href="{% static 'accounts/wallet.css' %}">
+{% endblock %}
+{% block content %}
+<div class="wallet">
+  <header class="my-intro">
+    <div>
+      <h1>我的<span>钱包</span></h1>
+      <div class="account-links"><a href="{% url 'accounts:mine' %}">← 我的集市</a>
+        <a href="{% url 'accounts:ledger' %}">资金流水 →</a>
+      </div>
+    </div>
+    <dl class="balances">
+      <div><dt>可用余额</dt><dd><small>¥</small>{{ wallet.available|default:"0.00" }}</dd></div>
+      <div><dt>冻结金额</dt><dd><small>¥</small>{{ wallet.frozen|default:"0.00" }}</dd></div>
+    </dl>
+  </header>
+  <div class="wallet-columns">
+    <section aria-labelledby="deposit-title">
+      <h2 class="h2" id="deposit-title">余额充值</h2>
+      {% if enabled %}
+        <form method="post" action="{% url 'accounts:wallet' %}" id="topup-form" class="entry-form" data-busy="正在创建">
+          {% csrf_token %}
+          {{ form.request_id }}
+          <div class="entry-field">
+            {{ form.amount.label_tag }}
+            <div class="stroke">{{ form.amount }}</div>
+            {{ form.amount.errors }}
+          </div>
+          <button class="btn commit" type="submit"><span>创建充值单</span><b aria-hidden="true">→</b></button>
+          <p>充值单创建后，在充值记录中确认到账。模拟充值不会扣取实际资金。</p>
+        </form>
+      {% elif user.membership.role == 'auditor' %}
+        <p>审计员只能查看记录。</p>
+      {% else %}
+        <p>当前暂不支持自助充值。</p>
+      {% endif %}
+    </section>
+    <section aria-labelledby="credits-title">
+      <h2 class="h2" id="credits-title">充值记录 <span class="mono">{{ page.paginator.count }}</span></h2>
+      <ol class="credits">
+        {% for row in page %}
+          <li>
+            <div>
+              <time datetime="{{ row.created_at|date:'c' }}">{{ row.created_at|date:"Y-m-d H:i" }}</time>
+              <span class="mono">{{ row.id }}</span>
+            </div>
+            <strong>¥{{ row.amount }}</strong>
+            {% if row.credited_at %}
+              <span class="credit-status">已到账</span>
+            {% elif enabled %}
+              <form class="credit-form" action="{% url 'accounts:confirm-credit' row.pk %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn" aria-label="确认充值 {{ row.amount }} 元">确认充值</button>
+              </form>
+            {% else %}
+              <span class="credit-status">待到账</span>
+            {% endif %}
+          </li>
+        {% empty %}
+          <li class="no-credits">暂无充值记录</li>
+        {% endfor %}
+      </ol>
+      {% if page.has_other_pages %}
+        <nav class="pager" aria-label="充值记录翻页">
+          {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">← 上一页</a>{% endif %}
+          <span class="now">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a href="?page={{ page.next_page_number }}">下一页 →</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if enabled %}<script src="{% static 'catalog/js/forms.js' %}" defer></script>{% endif %}
+{% endblock %}

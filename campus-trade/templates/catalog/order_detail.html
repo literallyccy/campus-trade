@@ -2,33 +2,97 @@
 {% load static %}
 
 {% block title %}订单详情 · 校园二手担保交易平台{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'catalog/order.css' %}">{% endblock %}
 
 {% block content %}
-<div class="order-shell">
-  <a class="back" href="{% url 'catalog:product-list' %}"><span aria-hidden="true">←</span> 返回集市</a>
-  <a class="back" href="{% url 'notes:order-notes' order_id %}">订单留言</a>
+<section id="order-detail" data-api-url="{% url 'orders:order_detail' order_id %}" aria-label="订单详情">
+  <div class="trade-bar">
+    <a id="order-back" href="{% url 'accounts:mine' %}">← 我的集市</a>
+    <button type="button" id="order-refresh">刷新状态 <span aria-hidden="true">↻</span></button>
+  </div>
+  <p id="order-loading" role="status">正在加载订单…</p>
+  <noscript>请启用 JavaScript 后查看订单。</noscript>
+  <p id="order-message" role="alert" hidden></p>
 
-  <section class="order-panel" id="order-detail"
-           data-api-url="{% url 'orders:order_detail' order_id %}">
-    <span class="label">订单</span>
-    <p class="order-loading" id="order-loading">正在加载订单……</p>
-    <p id="order-message" role="alert" hidden></p>
-
-    <div id="order-data" hidden>
-      <div class="order-head">
-        <p class="order-amount"><span class="cur">¥</span><span id="order-amount"></span></p>
-        <span class="order-status" id="order-status"></span>
+  <div id="order-data" hidden>
+    <header class="trade-heading">
+      <div>
+        <span class="label-cn" id="order-role"></span>
+        <h1 id="order-status" tabindex="-1"></h1>
       </div>
+      <div class="trade-amount">
+        <span class="label-cn">订单金额</span>
+        <p><small>¥</small><strong id="order-amount"></strong></p>
+      </div>
+    </header>
+    <ol class="trade-progress" id="order-progress" aria-label="交易进度"></ol>
 
-      <dl class="order-grid">
-        <dt>订单号</dt><dd class="order-id" id="order-id"></dd>
-        <dt>买家</dt><dd id="order-buyer"></dd>
-        <dt>卖家</dt><dd id="order-seller"></dd>
-        <dt>创建时间</dt><dd id="order-created"></dd>
+    <div class="trade-columns">
+      <div>
+        <div class="trade-item">
+          <img id="order-photo" alt="" hidden width="88" height="88">
+          <div>
+            <h2 id="order-product" class="h2"></h2>
+            <p id="order-guidance"></p>
+          </div>
+        </div>
+        <details id="order-snapshot" hidden>
+          <summary>下单时的商品快照</summary>
+          <p id="snapshot-facts"></p>
+          <p id="snapshot-description"></p>
+          <div id="snapshot-gallery"></div>
+        </details>
+        <section id="order-review" hidden aria-label="争议处理进度">
+          <h2 class="h2" id="review-state"></h2>
+          <p id="review-when"></p>
+          <strong>争议说明</strong>
+          <p id="review-reason"></p>
+          <a id="order-evidence" href="{% url 'evidence:case' order_id %}">举证与裁决 <span aria-hidden="true">↗</span></a>
+        </section>
+        <div id="order-actions">
+          <button class="btn" type="button" hidden data-action="pay" data-url="{% url 'orders:demo_pay' order_id %}">模拟支付</button>
+          <button class="btn btn-ghost" type="button" hidden data-action="cancel" data-url="{% url 'orders:cancel' order_id %}">取消订单</button>
+          <button class="btn" type="button" hidden data-action="ship" data-url="{% url 'orders:ship_order' order_id %}">填写单号并发货</button>
+          <button class="btn" type="button" hidden data-action="confirm" data-url="{% url 'orders:confirm_order' order_id %}">确认收货</button>
+          <button class="btn btn-ghost" type="button" hidden data-action="dispute" data-url="{% url 'orders:dispute' order_id %}">发起争议</button>
+        </div>
+        <p id="order-feedback" role="status"></p>
+        <a id="order-notes" href="{% url 'notes:order-notes' order_id %}">订单留言 <span aria-hidden="true">↗</span></a>
+        <a id="order-ledger" href="{% url 'accounts:ledger' %}?reference={{ order_id }}">资金流水 <span aria-hidden="true">↗</span></a>
+      </div>
+      <dl class="trade-record">
+        <div><dt>买家</dt><dd id="order-buyer"></dd></div>
+        <div><dt>卖家</dt><dd id="order-seller"></dd></div>
+        <div><dt>下单时间</dt><dd id="order-created"></dd></div>
+        <div hidden><dt>支付截止</dt><dd id="order-due"></dd></div>
+        <div hidden><dt>物流单号</dt><dd id="order-tracking" class="mono"></dd></div>
+        <div hidden><dt>发货时间</dt><dd id="order-shipped"></dd></div>
+        <div hidden><dt>预计自动收货</dt><dd id="order-receipt"></dd></div>
+        <div><dt>订单号</dt><dd id="order-id" class="mono"></dd></div>
       </dl>
     </div>
-  </section>
-</div>
+  </div>
+</section>
+
+<dialog id="action-dialog" aria-labelledby="action-title" aria-describedby="action-description">
+  <form id="action-form" method="dialog">
+    <h2 id="action-title"></h2>
+    <p id="action-description"></p>
+    <label class="field" hidden>
+      <span class="field-label">物流单号</span>
+      <input type="text" name="tracking_number" maxlength="64" autocomplete="off" placeholder="请填写实际物流单号" required disabled>
+    </label>
+    <label class="field" hidden>
+      <span class="field-label">争议说明（最多 500 字）</span>
+      <textarea name="reason" rows="4" maxlength="500" placeholder="说明具体问题和希望的处理方式" required disabled></textarea>
+    </label>
+    <p id="action-error" role="alert"></p>
+    <div class="trade-buttons">
+      <button type="button" class="btn btn-ghost" id="action-back">返回</button>
+      <button type="submit" class="btn" id="action-submit"></button>
+    </div>
+  </form>
+</dialog>
 {% endblock %}
 
 {% block scripts %}

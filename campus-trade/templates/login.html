@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}登录 · 校园集市{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'catalog/editor.css' %}">{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'catalog/editor.css' %}">
+<link rel="stylesheet" href="{% static 'accounts/identity.css' %}">
+{% endblock %}
 {% block content %}
 <div class="sign-in">
   <form class="entry-form login-fields" action="{% url 'accounts:login' %}" method="post" data-busy="正在登录">
@@ -28,7 +31,10 @@
       {{ form.password.errors }}
     </div>
     <button type="submit" class="btn commit"><span>登录</span><b aria-hidden="true">→</b></button>
-    <a class="browse" href="{% url 'catalog:product-list' %}">先逛逛 <span aria-hidden="true">↗</span></a>
+    <div class="identity-links">
+      <a class="browse" href="{% url 'accounts:register' %}">注册账号 <span aria-hidden="true">↗</span></a>
+      <a class="browse" href="{% url 'catalog:product-list' %}">先逛逛 <span aria-hidden="true">↗</span></a>
+    </div>
   </form>
 </div>
 {% endblock %}
