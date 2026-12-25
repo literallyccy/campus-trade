@@ -1,120 +1,53 @@
 @startuml
-' 图 A-3 活动图｜订单主链路：下单 → 冻结额度 → 支付回调 → 发货 → 确认收货 → 放款
-' 用途：说明一笔订单的资金与状态如何被服务端逐步推进，标注每个校验点
-' 依据：main@da55352 的 orders/views.py、ordering.py、payment.py、settlement.py、expiry.py
-' 编号引用：MU-xx 滥用用例 → T-xx 威胁 → SR-xx 安全需求，详见 docs/编号表.md
-skinparam backgroundColor #FFFFFF
-
-title 图 A-3 订单主链路活动图（含服务端校验点）
-
-|#DCE9F7|买家|
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam monochrome true
+skinparam defaultFontName PingFang SC
+skinparam defaultFontSize 15
+skinparam ArrowFontSize 13
+skinparam nodesep 24
+skinparam ranksep 28
+skinparam classAttributeIconSize 0
+skinparam componentStyle rectangle
+skinparam dpi 150
 start
-:浏览 / 搜索商品列表;
-:点击「下单」;
-
-|#FDF3D8|平台（Django 服务端）|
-if (已登录？) then (否)
-  :401 unauthorized;
+:买家核对商品与价格，提交挂牌版本;
+:校验登录、频率、卖家与商品状态;
+if (校验通过、版本一致且余额足够？) then (是)
+  :冻结货款、保存订单与快照、下架商品;
+else (否)
+  :不创建订单，提示重新核对或补足余额;
   stop
-else (是)
 endif
-if (60 秒内第 10 次以上提交？) then (是)
-  :429 rate_limited + Retry-After\n不冻结资金 [SR-19];
+if (取消或待支付满 15 分钟？) then (是)
+  :锁定后仍待支付才解冻并恢复在售;
   stop
 else (否)
+  :有效回调通过验签、金额核对和去重后确认支付;
 endif
-:锁定商品行（select_for_update）\n读卖家与挂牌价 [SR-06];
-if (商品在售且非本人发布？) then (否)
-  :403 own_product / 409 product_unavailable;
-  stop
-else (是)
-  :冻结买家额度：available −价，frozen +价\n校验 available + frozen == total [SR-11];
-endif
-if (余额足够？) then (否)
-  :400 insufficient_balance\n不建单、不冻结 [SR-11];
-  stop
-else (是)
-  :创建订单 amount_snapshot = 挂牌价\nstatus = pending_payment\n商品下架（一物一单）[SR-06];
-endif
-:返回 201 订单详情;
-
-|#DCE9F7|买家|
-:在模拟支付页完成支付;
-
-|#EEEEEE|模拟支付网关（半可信）|
-:签发 HMAC-SHA256 回调\nX-Signature / X-Timestamp / X-Nonce;
-
-|#FDF3D8|平台（Django 服务端）|
-if (时间戳在 ±300 秒内 且 签名正确？) then (否)
-  :返回 400 timestamp_expired / signature_invalid\n订单状态与余额均不变 [SR-07];
-  stop
-else (是)
-endif
-if (回调金额 == amount_snapshot？) then (否)
-  :返回 400 amount_mismatch；
-  stop
-else (是)
-endif
-if (幂等键 nonce 已处理过？) then (是)
-  :返回 200 status=duplicate\n不改状态、不改余额 [SR-08 · MU-11];
-  stop
+if (付款后或发货后产生争议？) then (是)
+ :暂停普通结算，受理双方材料;
+ repeat
+   :核对本轮材料，独立投票并填写理由;
+   :首票后停止举证，等待第二票或到期;
+   if (期限内两名有效仲裁员意见一致？) then (是)
+    if (决定退款？) then (是)
+     :解冻买家货款，商品保持下架;
+     stop
+    else (否)
+     :确定放款，进入统一结算;
+    endif
+   else (分歧或到期)
+    :维持冻结，转人工;
+    :等待有效管理员重开新一轮;
+   endif
+ repeat while (本轮已达成放款决定？) is (否，已重开) not (是)
 else (否)
-  :SAVEPOINT 写入 PaymentCallback(nonce) 唯一记录 [SR-08];
+ :卖家提交物流单号，记录发货时间;
+ :买家确认或实际发货满 7 天;
 endif
-if (订单仍为待支付且在 15 分钟窗口内？) then (否)
-  :409 illegal_order_state，事务回滚 [SR-09];
-  stop
-else (是)
-  :订单状态 待支付 → 已支付\n（回调不动任何余额）[SR-07];
-endif
-:返回 200 status=processed;
-
-|#E8F5E9|卖家|
-:看到「待发货」订单;
-:点击「发货」（仅卖家本人）;
-
-|#FDF3D8|平台（Django 服务端）|
-if (当前状态 == 已支付？) then (否)
-  :403 not_participant / 409 illegal_transition [SR-09];
-  stop
-else (是)
-  :订单状态 已支付 → 已发货 [SR-09];
-endif
-
-|#DCE9F7|买家|
-:点击「确认收货」;
-
-|#FDF3D8|平台（Django 服务端）|
-if (调用者是买家 且 状态 == 已发货？) then (否)
-  :403 not_participant / 409 illegal_transition [SR-09];
-  stop
-else (是)
-  :select_for_update 锁订单行\n再按 user_id 升序锁买卖双方账户 [SR-10];
-  :同一事务内放款：\n买家 frozen −价、total −价\n卖家 available +价、total +价 [SR-10 · SR-11];
-  :订单状态 已发货 → 已完成（终态）[SR-09];
-endif
-
-|#E8F5E9|卖家|
-:可用余额增加;
+:持有订单和账户锁，复核状态后仅放款一次;
+:同步记账、记录审计并通知，提交事务;
 stop
-
-|#FDF3D8|平台（定时任务 expiry，每 5 秒）|
-start
-:扫描 status=pending_payment 且创建满 15 分钟的订单;
-if (仍为待支付且已超时？) then (否)
-  stop
-else (是)
-  :锁订单 → 解冻买家额度（frozen → available）\n恢复商品 on_sale，订单 status=cancelled\n（同一事务）[SR-19];
-endif
-stop
-
-legend right
-  **说明与实现状态**
-
-  ① 下单、验签、发货、确认收货、超时取消均为当前代码已实现流程。
-  ② 超时 7 天自动确认收货、双人复核仲裁为计划功能（见 A-4 状态图与 SRS）。
-  ③ 审计日志（SR-17）为计划功能，当前代码尚未接入。
-  ④ 回调请求使用 CSRF 例外（@csrf_exempt），但以 HMAC 验签作为身份依据，
-     见 payment.py::verify_callback()。
-end legend
 @enduml

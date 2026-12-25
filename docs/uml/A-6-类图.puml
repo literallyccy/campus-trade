@@ -1,111 +1,78 @@
 @startuml
-' 图 A-6 类图｜数据模型与权限结构
-' 用途：作为《设计说明书》数据设计章插图，类与字段一一对应 Django models.py
-' 依据：orders/models.py、accounts/models.py、catalog/models.py（main@da55352）
-title 图 A-6 类图（数据模型）
-
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam monochrome true
+skinparam defaultFontName PingFang SC
+skinparam defaultFontSize 15
+skinparam ArrowFontSize 13
+skinparam nodesep 24
+skinparam ranksep 28
 skinparam classAttributeIconSize 0
-
-class "User（django.contrib.auth）" as User {
-  - id : AutoField
-  - username : CharField(unique)
-  - password : CharField(哈希)
-  - is_active / is_staff / is_superuser
+skinparam componentStyle rectangle
+skinparam dpi 150
+hide empty methods
+class User {
+  id
 }
-
+class Membership {
+  role, campus
+}
+class Division {
+  campus, name
+}
 class Account {
-  - available : Decimal(12,2) 「可用」
-  - frozen : Decimal(12,2) 「冻结」
-  - total : Decimal(12,2) 「总额」
-  - updated_at : DateTime
-  + freeze(amount)
-  + unfreeze(amount)
-  + deposit(amount)
-  + settle_out(amount)
-  + receive(amount)
-  + check_invariant()
+  available, frozen, total
 }
-note right of Account
-  不变式 available + frozen == total
-  所有变更经 move() 并在写库前校验
-end note
-
-class LoginFailures {
-  - identity : CharField(pk)
-  - failures : PositiveSmallInteger
-  - locked_until : DateTime(null)
+class LedgerEntry {
+  owner_id, reference, kind
 }
-
+class AuditEvent {
+  action, target, actor_id
+}
 class Product {
-  - id : BigAutoField
-  - seller : FK(User)
-  - title : CharField(100)
-  - category : CharField(16) 分类
-  - photo : ImageField(blank)
-  - description : TextField(2000)
-  - price : Decimal(10,2) 「>0」
-  - condition : CharField(20) 成色
-  - status : CharField(20) on_sale/delisted/withdrawn
-  - created_at / updated_at
+  seller_id, price, status
 }
-note right of Product
-  每条挂牌 = 一件实物
-  价格是订单金额快照的唯一来源
-end note
-
 class Order {
-  - id : UUIDField(pk) 「UUIDv4」
-  - product : FK(Product, null)
-  - buyer : FK(User)
-  - seller : FK(User)
-  - amount_snapshot : Decimal(12,2)
-  - status : CharField(20) 「7 状态」
-  - created_at / updated_at
+  buyer_id, seller_id
+  amount_snapshot, status
 }
-note right of Order
-  约束：同一商品最多一笔未取消订单
-  索引：pending_payment(created_at)、buyer/seller+status
-end note
-
+class OrderSnapshot {
+  title, gallery
+}
 class PaymentCallback {
-  - id : BigAutoField
-  - idempotency_key : CharField(128, unique) 「nonce」
-  - order : FK(Order)
-  - payload : JSONField
-  - created_at : DateTime
+  idempotency_key
 }
-
-class OrderSubmissionWindow {
-  - buyer : OneToOneField(User)
-  - timestamps : JSONField(list)
+class Dispute {
+  status, review_round
 }
-note bottom of OrderSubmissionWindow
-  下单频控：滚动 60 秒最多 10 次（SR-19）
-end note
-
-enum OrderStatus {
-  pending_payment
-  paid
-  shipped
-  completed
-  disputed
-  refunded
-  cancelled
+class Evidence {
+  author_id, body, photo
 }
-
-enum ProductStatus {
-  on_sale
-  delisted
-  withdrawn
+class Vote {
+  arbitrator_id, decision, reason
 }
-
-User "1" -- "0..1" Account : 拥有
-User "1" -- "0..*" LoginFailures : 身份键映射
-User "1" -- "0..*" Product : 发布
-User "1" -- "0..*" Order : 买家/卖家
-Product "1" -- "0..*" Order : 挂牌来源（历史可空）
-Order "1" -- "0..*" PaymentCallback : 收到回调
-Order --> OrderStatus
-Product --> ProductStatus
-User "1" -- "0..1" OrderSubmissionWindow : 频控窗口
+class Notification {
+  recipient_id, order_id
+}
+class TopUp {
+  request_id, amount, credited_at
+}
+User "1" -- "0..1" Account
+User "1" -- "0..1" Membership
+Division "0..1" -- "*" Membership
+User "1" -- "*" Product : 发布
+User "1" -- "*" Order : 买家
+User "1" -- "*" Order : 卖家
+User "1" -- "*" TopUp
+Account ..> LedgerEntry : 按用户关联
+AuditEvent "0..1" -- "*" LedgerEntry
+AuditEvent "0..1" -- "*" Notification
+Product "0..1" -- "*" Order
+Order "1" -- "0..1" OrderSnapshot
+Order "1" -- "*" PaymentCallback
+Order "1" -- "0..1" Dispute
+Dispute "1" -- "*" Evidence
+Dispute "1" -- "*" Vote
+Order ..> AuditEvent : target
 @enduml

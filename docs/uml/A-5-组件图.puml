@@ -1,57 +1,48 @@
 @startuml
-' 图 A-5 组件图｜Django 工程模块划分与依赖方向
-' 用途：作为《设计说明书》总体架构章插图，说明组件边界、依赖方向与安全职责
-' 说明：图以 main@da55352 的实际代码为依据
-title 图 A-5 组件图（campus-trade 工程）
-
-left to right direction
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam monochrome true
+skinparam defaultFontName PingFang SC
+skinparam defaultFontSize 15
+skinparam ArrowFontSize 13
+skinparam nodesep 24
+skinparam ranksep 28
+skinparam classAttributeIconSize 0
 skinparam componentStyle rectangle
-
-actor "浏览器" as Browser
-
-package "campus-trade（Django 5.2 工程）" {
-  component "accounts\n认证与会话 · 账户余额\n登录/登出/失败锁定/init_balance" as Accounts
-  component "catalog\n商品与页面\n列表/详情/搜索/发布/订单页" as Catalog
-  component "orders\n交易核心\n下单/回调/发货/确认/结算/过期" as Orders
-  component "core\n横切组件\nContentSecurityPolicyMiddleware" as Core
-  component "config\n配置与路由\nsettings/urls/health" as Config
-  component "templates\n页面模板（自动转义）" as Templates
-}
-
-database "PostgreSQL 16\n（Docker 卷 pgdata_prod）" as DB
-
-component "Nginx\n443 TLS 终止 · 80→301" as Nginx
-component "Gunicorn\nWSGI 应用（非 root）" as Gunicorn
-component "expiry 定时任务\n每 5 秒检查超时订单" as Expiry
-component "模拟支付网关\ndemo_callback.py" as Gateway
-
-Browser --> Nginx : HTTPS
-Nginx --> Gunicorn : http://web:8000
-Gunicorn --> Config
-Gunicorn --> Core : 中间件
-Core --> Templates : 渲染时注入 CSP
-Gunicorn --> Templates
-
-Catalog --> Accounts : 当前用户/会话
-Catalog --> Orders : 读取订单（订单页/可下单判断）
-Orders --> Accounts : 冻结 · 结算 · 收款（Account.move）
-Orders --> Catalog : 读取挂牌价 · 下架/恢复商品
-Accounts --> Catalog : 我的发布/下架/恢复（market.py）
-Gateway --> Orders : 签名回调\nPOST /api/orders/payment/callback/
-Expiry --> Orders : expire_order()\n订单 · 账户 · 商品同事务
-Orders --> DB : Django ORM（参数化）
-Catalog --> DB : Django ORM
-Accounts --> DB : Django ORM
-Expiry --> DB : Django ORM
-
-note bottom of Orders
-  所有金额变更必须经 Account.move()，
-  所有状态变更必须经 order_flow.transition() / settlement.settle()；
-  业务代码禁止直连数据库或拼接原生 SQL。
-end note
-
-note bottom of Gateway
-  半可信边界：请求头 X-Timestamp / X-Nonce / X-Signature，
-  验签失败一律 400，不改订单与余额。
-end note
+skinparam dpi 150
+actor "用户" as U
+component "模板与页面脚本" as UI
+component "账号与辖区\naccounts" as A
+component "商品与版本\ncatalog" as C
+component "订单接口与交易服务\norders" as O
+component "公告、留言\nnotice / notes" as N
+component "身份与请求控制\naccounts.access / core.http" as ACL
+component "审计分发\ncore.audit" as E
+component "个人资金流水\naccounts.ledger" as L
+component "站内通知\ncore.inbox" as I
+component "工作台\ncore.staff_pages" as W
+component "到期任务\nexpire_orders" as T
+database "PostgreSQL" as DB
+U --> UI
+UI --> A
+UI --> C
+UI --> O
+UI --> N
+UI --> W
+W --> O : 仲裁服务
+O --> ACL
+N --> ACL
+T --> O
+O --> E
+A --> E
+N --> E
+N --> I : 留言提醒
+O --> C : 读取挂牌
+E --> L
+E --> I
+L --> DB
+I --> DB
+C --> DB
+O --> DB
 @enduml

@@ -1,49 +1,35 @@
 @startuml
-' 图 A-4 状态图｜订单状态机与合法迁移
-' 约束：本图的每一条边都必须与 orders/services/order_flow.py 的 ALLOWED_TRANSITIONS 一致
-' 未画出的迁移一律非法，服务端返回 409 且同一事务内不产生任何写入（SR-09）
-' 依据：main@da55352；已补 paid → refunded 一条边
-skinparam backgroundColor #FFFFFF
-
-title 图 A-4 订单状态机（只画合法迁移）
-
-state "待支付\npending_payment" as PENDING #FFFFFF
-state "已支付\npaid" as PAID #FFFFFF
-state "已发货\nshipped" as SHIPPED #FFFFFF
-state "争议中\ndisputed" as DISPUTED #FFF2CC
-state "已完成\ncompleted\n（终态）" as COMPLETED #D5E8D4
-state "已取消\ncancelled\n（终态）" as CANCELLED #D5E8D4
-state "已退款\nrefunded\n（终态）" as REFUNDED #D5E8D4
-
-[*] --> PENDING : 买家下单，冻结额度
-
-PENDING --> PAID : 支付回调验签通过、金额一致、幂等 [SR-07]
-PENDING --> CANCELLED : 创建满 15 分钟未支付（定时任务）[SR-19]
-
-PAID --> SHIPPED : 卖家发货 [SR-09]
-PAID --> REFUNDED : 退款（需退款接口，当前待实现）[SR-09]
-PAID --> DISPUTED : 任一方发起争议 [SR-13]
-
-SHIPPED --> COMPLETED : 买家确认收货（超时 7 天自动确认：计划）[SR-10]
-SHIPPED --> DISPUTED : 任一方发起争议 [SR-13]
-
-DISPUTED --> COMPLETED : 双人复核裁决放款 [SR-12]
-DISPUTED --> REFUNDED : 双人复核裁决退款 [SR-12]
-
-legend right
-  **图例与约束**
-
-  · 绿色节点 = 终态，**没有任何出口**，对应 UML 的双线圆圈。
-  · 黄色节点 = 争议分支，放款在此期间被冻结。
-  · 本图**未画出的迁移一律非法**，例如
-    「待支付 → 已完成」「已完成 → 待支付」，
-    服务端返回 409 且同一事务内不产生任何写入 [SR-09]。
-  · 「已发货 → 已完成」在代码中对订单行加
-    select_for_update() 行锁，放款次数恒为 1 [SR-10]。
-  · 本图与 orders/services/order_flow.py 的
-    ALLOWED_TRANSITIONS 必须逐条一致：图上任一边都能在
-    代码里找到，反之亦然。
-  · 已实现：pending_payment / paid / shipped / completed / cancelled。
-    争议、退款与“超时 7 天自动确认”为计划功能（代码中有状态与边，接入点待实现）。
-end legend
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam monochrome true
+skinparam defaultFontName PingFang SC
+skinparam defaultFontSize 15
+skinparam ArrowFontSize 13
+skinparam nodesep 24
+skinparam ranksep 28
+skinparam classAttributeIconSize 0
+skinparam componentStyle rectangle
+skinparam dpi 150
+state "待支付\npending_payment" as P
+state "已支付\npaid" as A
+state "已发货\nshipped" as S
+state "争议中\ndisputed" as D
+state "已取消\ncancelled" as C
+state "已完成\ncompleted" as F
+state "已退款\nrefunded" as R
+[*] --> P : 下单冻结
+P --> A : 支付通知有效
+P --> C : 主动取消或超时解冻
+A --> S : 卖家发货
+A --> D : 任一方提出争议
+S --> D : 任一方提出争议
+S --> F : 确认或到期
+D --> R : 双人一致退款
+D --> F : 双人一致放款
+note right of D
+ 分歧和超时改变案件状态。
+ 重开只增加审核轮次，
+ 订单仍保持 disputed。
+end note
 @enduml

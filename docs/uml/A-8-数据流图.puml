@@ -1,62 +1,57 @@
 @startuml
-' 图 A-8 数据流图（DFD，Level 1）｜校园二手担保交易平台
-' 用途：威胁建模的输入；STRIDE 按图中每个元素逐项提问，见 docs/威胁建模报告.md
-' 依据：main@da55352 的实际进程、数据流与数据存储
-title 图 A-8 数据流图（Level 1）
-
-skinparam rectangleStyle rounded
-skinparam packageStyle rectangle
-
-actor "用户 / 浏览器" as User
-rectangle "模拟支付网关\n（半可信）" as GW
-rectangle "expiry 定时任务\n（可信，需幂等）" as Timer
-
-rectangle "可信进程域：Django Web（Gunicorn）" {
-  rectangle "P1 认证与会话\n登录 / 登出 / 失败锁定" as P1
-  rectangle "P2 商品浏览与发布\n列表 / 详情 / 搜索" as P2
-  rectangle "P3 下单与冻结\n价格快照 / 余额冻结" as P3
-  rectangle "P4 回调验签与幂等\nHMAC / 时间窗 / nonce" as P4
-  rectangle "P5 发货 / 确认 / 结算\n状态机 / 行锁" as P5
-  rectangle "P6 超时取消\n15 分钟释放冻结" as P6
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam monochrome true
+skinparam defaultFontName PingFang SC
+skinparam defaultFontSize 15
+skinparam ArrowFontSize 13
+skinparam nodesep 24
+skinparam ranksep 28
+skinparam classAttributeIconSize 0
+skinparam componentStyle rectangle
+skinparam dpi 150
+left to right direction
+rectangle "E1  浏览器" as U
+rectangle "E2  支付网关" as G
+rectangle "E3  调度器" as T
+rectangle "应用边界" {
+  usecase "P1  身份、组织" as P1
+  usecase "P2  检索与挂牌" as P2
+  usecase "P3  下单与冻结" as P3
+  usecase "P4  支付与充值" as P4
+  usecase "P5  订单与结算" as P5
+  usecase "P6  到期处理" as P6
+  usecase "P7  举证与裁决" as P7
+  usecase "P8  沟通与审计" as P8
 }
-
-database "D1 User / Account /\nLoginFailures" as D1
-database "D2 Product" as D2
-database "D3 Order" as D3
-database "D4 PaymentCallback" as D4
-
-User --> P1 : 用户名/口令、会话 Cookie
-User --> P2 : 搜索词、发布表单
-User --> P3 : product_id、amount（不可信）
-User --> P5 : ship / confirm 请求
-P1 --> User : 会话 / 统一错误提示
-
-GW --> P4 : 回调 body + 三个签名头
-P4 --> GW : 200 processed/duplicate 或 400/409
-
-Timer --> P6
-
-P1 -> D1 : 读用户、写 LoginFailures
-P2 -> D2 : 查询/写入商品
-P3 -> D2 : FOR UPDATE 读 price、写 status=delisted
-P3 -> D1 : FOR UPDATE 锁定 Account 并 freeze()
-P3 -> D3 : INSERT Order(pending_payment)
-P4 -> D3 : FOR UPDATE 读 Order、UPDATE status=paid
-P4 -> D4 : INSERT nonce（唯一索引）
-P5 -> D3 : FOR UPDATE 读/写 status
-P5 -> D1 : FOR UPDATE 锁定 Account，放款/收款
-P6 -> D3 : 读取超时订单并置 cancelled
-P6 -> D1 : unfreeze()
-P6 -> D2 : 恢复 on_sale
-
-legend right
-  **信任边界**
-
-  不可信边界：用户/浏览器 → P1/P2/P3/P5
-  半可信边界：模拟支付网关 → P4（必须验签）
-  可信边界：Web → PostgreSQL（容器网络，凭据来自环境变量）
-  可信但需幂等：expiry 定时任务 → P6
-
-  DFD 元素编号对应威胁表 T-01~T-18 的“DFD 元素”列。
-end legend
+database "D1  身份、账户、组织" as D1
+database "D2  商品与公开图片" as D2
+database "D3  订单、快照、频控" as D3
+database "D4  支付通知、充值单" as D4
+database "D5  案件、证据、票决" as D5
+database "D6  审计、流水、通知" as D6
+database "D7  公告与留言" as D7
+U --> P1 : 登录与授权
+U <--> P2 : 查询与发布
+U --> P3 : 挂牌版本
+G --> P4 : 签名报文
+U <--> P5 : 订单与结果
+T --> P6 : 到期扫描
+U --> P7 : 材料与意见
+U --> P8 : 消息与查阅
+P1 --> D1 : 身份与辖区
+P2 <--> D2 : 挂牌资料
+P3 --> D3 : 新订单
+P3 --> D1 : 冻结
+P4 --> D4 : 确认记录
+P4 --> D3 : 支付状态
+P5 --> D1 : 结算
+P5 <--> D3 : 详情与状态
+P6 --> D3 : 到期订单
+P7 --> D5 : 受限材料
+P7 --> D3 : 裁决
+P5 --> D6 : 交易事件
+P8 --> D6 : 审计和通知
+P8 --> D7 : 文本内容
 @enduml

@@ -1,67 +1,65 @@
 @startuml
-' 图 A-1 用例图｜校园二手担保交易平台
-' 用途：定义功能范围与角色边界，作为 SRS 功能需求章的总图
-' 说明：角色为 5 个；平台管理员在 6 角色权限矩阵中承担“平台管理员/校区管理员”职责，
-'       详见 docs/SRS.md 的权限矩阵。本图覆盖认证、交易、账户、组织、公告、争议、审计。
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam monochrome true
+skinparam defaultFontName PingFang SC
+skinparam defaultFontSize 15
+skinparam ArrowFontSize 13
+skinparam nodesep 24
+skinparam ranksep 28
+skinparam classAttributeIconSize 0
+skinparam componentStyle rectangle
+skinparam dpi 150
 left to right direction
-skinparam packageStyle rectangle
-
-actor "买家" as Buyer
-actor "卖家" as Seller
-actor "仲裁员" as Arbiter
-actor "平台管理员" as Admin
-actor "审计员" as Auditor
-
+actor "访客" as V
+actor "普通成员" as U
+actor "交易买方" as B
+actor "交易卖方" as S
+actor "仲裁员" as J
+actor "平台管理员" as M
+actor "校区管理员" as C
+actor "审计员" as A
+actor "定时任务" as T
+actor "支付网关" as G
 rectangle "校园二手担保交易平台" {
-  usecase "注册 / 登录 / 登出" as UC1
-  usecase "浏览与搜索商品" as UC2
-  usecase "发布 / 编辑 / 下架 / 恢复商品" as UC3
-  usecase "下单并冻结额度" as UC4
-  usecase "账户充值" as UC5
-  usecase "卖家发货" as UC6
-  usecase "确认收货" as UC7
-  usecase "取消订单 / 超时自动取消" as UC8
-  usecase "发起争议" as UC9
-  usecase "争议复核" as UC10
-  usecase "裁决：放款 / 退款" as UC11
-  usecase "发布平台公告" as UC12
-  usecase "用户与角色管理" as UC13
-  usecase "按校区划分商品分区" as UC14
-  usecase "查看审计日志" as UC15
+usecase "UC-01  账号与会话" as U1
+usecase "UC-02  检索商品" as U2
+usecase "UC-03  管理挂牌" as U3
+usecase "UC-04  下单、冻结与取消" as U4
+usecase "UC-05  查看订单" as U5
+usecase "UC-06  确认支付通知" as U6
+usecase "UC-07  发货" as U7
+usecase "UC-08  确认收货与结算" as U8
+usecase "UC-09  处理到期订单" as U9
+usecase "UC-10  钱包与流水" as U10
+usecase "UC-11  举证、复核与裁决" as U11
+usecase "UC-12  分配角色与校区" as U12
+usecase "UC-13  学院与辖区管理" as U13
+usecase "UC-14  公告、留言与通知" as U14
+usecase "UC-15  查阅审计事件" as U15
 }
-
-Buyer --> UC1
-Buyer --> UC2
-Buyer --> UC4
-Buyer --> UC5
-Buyer --> UC7
-Buyer --> UC8
-Buyer --> UC9
-
-Seller --> UC1
-Seller --> UC3
-Seller --> UC6
-Seller --> UC9
-
-Arbiter --> UC1
-Arbiter --> UC10
-Arbiter --> UC11
-
-Admin --> UC1
-Admin --> UC12
-Admin --> UC13
-Admin --> UC14
-
-Auditor --> UC1
-Auditor --> UC15
-
-UC4 ..> UC1 : <<include>> 必须已登录
-UC3 ..> UC1 : <<include>>
-UC7 ..> UC6 : <<include>> 须已发货
-UC11 ..> UC10 : <<include>> 须双人复核
-
-note bottom of UC11
-  裁决必须由两名不同仲裁员
-  在 24 小时内先后确认才生效
-end note
+V -- U1
+V -- U2
+U -- U1
+U -- U2
+U -- U10
+U -- U14
+S -- U3
+S -- U5
+S -- U7
+S -- U11
+B -- U4
+B -- U5
+B -- U8
+B -- U11
+J -- U11
+C -- U13
+C -- U14
+M -- U12
+M -- U11
+M -- U14
+A -- U15
+G -- U6
+T -- U9
 @enduml

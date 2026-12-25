@@ -1,146 +1,66 @@
 @startuml
-' 图 A-2 滥用用例图｜校园二手担保交易平台
-' 用途：从攻击者视角识别威胁，每条滥用用例的对策逐条转入 SRS 安全需求清单
-' 编号规则：MU-xx（滥用用例）→ T-xx（威胁条目）→ SR-xx（安全需求）→ TC-xx（测试用例）
-' 维护：编号由成员 B 统一分配，权威清单见 docs/编号表.md
-' 覆盖：认证（MU-12/13）、越权（MU-03/06/08）、内容注入（MU-07），其余为交易与资金完整性
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam monochrome true
+skinparam defaultFontName PingFang SC
+skinparam defaultFontSize 15
+skinparam ArrowFontSize 13
+skinparam nodesep 24
+skinparam ranksep 28
+skinparam classAttributeIconSize 0
+skinparam componentStyle rectangle
+skinparam dpi 150
 left to right direction
-skinparam packageStyle rectangle
-
-actor "外部攻击者" as Atk
-actor "恶意买家" as BadBuyer
-actor "恶意卖家" as BadSeller
-actor "越权内部人员" as Insider
-
-rectangle "校园二手担保交易平台" {
-  usecase "登录系统" as UC_LOGIN
-  usecase "模拟支付回调通知" as UC_PAY
-  usecase "创建订单" as UC_ORDER
-  usecase "查看订单详情" as UC_DETAIL
-  usecase "确认收货" as UC_CONFIRM
-  usecase "仲裁裁决" as UC_ARB
-  usecase "编辑商品描述" as UC_DESC
-  usecase "浏览商品列表" as UC_LIST
-  usecase "取消订单" as UC_CANCEL
-
-  usecase "MU-01 伪造支付回调" as MU01 <<misuse>>
-  usecase "MU-02 篡改下单金额" as MU02 <<misuse>>
-  usecase "MU-03 越权读取他人订单" as MU03 <<misuse>>
-  usecase "MU-04 重放确认收货请求" as MU04 <<misuse>>
-  usecase "MU-05 并发重复提交" as MU05 <<misuse>>
-  usecase "MU-06 单人越权裁决" as MU06 <<misuse>>
-  usecase "MU-07 商品描述注入脚本" as MU07 <<misuse>>
-  usecase "MU-08 枚举订单号批量爬取" as MU08 <<misuse>>
-  usecase "MU-09 恶意下单占用库存" as MU09 <<misuse>>
-  usecase "MU-10 删除审计日志" as MU10 <<misuse>>
-  usecase "MU-11 重放支付回调" as MU11 <<misuse>>
-  usecase "MU-12 暴力破解登录" as MU12 <<misuse>>
-  usecase "MU-13 窃取会话令牌重放" as MU13 <<misuse>>
-}
-
-Atk --> MU01
-BadBuyer --> MU02
-BadBuyer --> MU03
-BadBuyer --> MU04
-BadBuyer --> MU05
-Insider --> MU06
-BadSeller --> MU07
-Atk --> MU08
-BadBuyer --> MU09
-Insider --> MU10
-Atk --> MU11
-Atk --> MU12
-Atk --> MU13
-
-MU01 ..> UC_PAY : <<threatens>>
-MU02 ..> UC_ORDER : <<threatens>>
-MU03 ..> UC_DETAIL : <<threatens>>
-MU04 ..> UC_CONFIRM : <<threatens>>
-MU05 ..> UC_ORDER : <<threatens>>
-MU06 ..> UC_ARB : <<threatens>>
-MU07 ..> UC_DESC : <<threatens>>
-MU08 ..> UC_DETAIL : <<threatens>>
-MU09 ..> UC_ORDER : <<threatens>>
-MU10 ..> UC_ARB : <<threatens>>
-MU11 ..> UC_PAY : <<threatens>>
-MU12 ..> UC_LOGIN : <<threatens>>
-MU13 ..> UC_LOGIN : <<threatens>>
-
-note right of MU01
-  T-01 / SR-07 回调验签
-  对策：HMAC-SHA256 验签 + 时间戳 ±300s
-  + nonce 去重表，失败返回 400 不改状态
-end note
-
-note right of MU02
-  T-02 / SR-06 价格快照
-  对策：服务端读取价格并写入
-  订单 amount_snapshot，忽略请求体金额
-end note
-
-note right of MU03
-  T-05 / SR-03 对象级权限
-  对策：按参与方过滤查询，非参与者统一 403，
-  响应体不得含任何订单字段
-end note
-
-note right of MU04
-  T-06 / SR-09 状态机约束
-  对策：确认收货走订单状态机，非「已发货」
-  状态返回 409，重复请求同样被拒
-end note
-
-note right of MU05
-  T-07 / SR-10 并发唯一
-  对策：select_for_update 行锁 +
-  金额与状态在同一事务内变更
-end note
-
-note right of MU06
-  T-08 / SR-12 双人复核
-  对策：要求两名不同仲裁员 24h 内确认，
-  同一人重复投票不计数，单人确认不放款
-end note
-
-note right of MU07
-  T-04 / SR-14、SR-15 输出转义
-  对策：模板自动转义、禁用 |safe，
-  响应头 CSP default-src 'self'
-end note
-
-note right of MU08
-  T-16 / SR-18 防枚举
-  对策：订单主键 UUIDv4，
-  无权限与不存在统一返回 403
-end note
-
-note right of MU09
-  T-17 / SR-19 下单频控
-  对策：单用户 1 分钟 10 次限流，
-  超时 15 分钟自动释放冻结额度
-end note
-
-note right of MU10
-  T-11 / SR-05、SR-17 不可抵赖
-  对策：审计日志 append-only，
-  无删除接口，审计员只读
-end note
-
-note right of MU11
-  T-03 / SR-08 回调幂等
-  对策：idempotency_key 唯一索引，
-  重复投递返回 200 duplicate 但不重复记账
-end note
-
-note right of MU12
-  T-09 / SR-01 登录失败锁定
-  对策：同一账号连续 5 次错误锁定 10 分钟，
-  返回 429 + Retry-After；失败提示不区分原因
-end note
-
-note right of MU13
-  T-10 / SR-02 会话失效
-  对策：登出/改密使旧会话失效；
-  Cookie HttpOnly + SameSite=Lax，生产环境 Secure
-end note
+actor "请求发起者" as X
+actor "重复操作的发起者" as R
+actor "越权的内部角色" as I
+usecase "MU-12  连续认证失败" as M12
+usecase "MU-13  旧会话继续使用" as M13
+usecase "MU-03  读取他人订单" as M3
+usecase "MU-08  推断订单存在" as M8
+usecase "MU-07  内容被当作脚本" as M7
+usecase "MU-02  自报成交金额" as M2
+usecase "MU-01  不可信的支付通知" as M1
+usecase "MU-11  支付通知重复处理" as M11
+usecase "MU-04  再次确认终态订单" as M4
+usecase "MU-05  并发重复放款" as M5
+usecase "MU-09  频繁下单占用库存" as M9
+usecase "MU-06  单人裁决" as M6
+usecase "MU-10  删除审计历史" as M10
+X -- M12
+X -- M13
+X -- M3
+X -- M8
+X -- M7
+X -- M2
+X -- M1
+R -- M11
+R -- M4
+R -- M5
+R -- M9
+I -- M6
+I -- M10
+rectangle "SR-01、02  锁定与会话失效" as A
+rectangle "SR-03、18  参与方过滤及统一拒绝" as B
+rectangle "SR-14、15  转义与内容安全策略" as C
+rectangle "SR-06  服务端取价与版本核对" as D
+rectangle "SR-07、08  验签与去重" as E
+rectangle "SR-09、10  状态机与事务锁" as F
+rectangle "SR-19  频控与释放库存" as G
+rectangle "SR-12  双人复核" as H
+rectangle "SR-05、17  审计只读与只追加" as K
+M12 ..> A
+M13 ..> A
+M3 ..> B
+M8 ..> B
+M7 ..> C
+M2 ..> D
+M1 ..> E
+M11 ..> E
+M4 ..> F
+M5 ..> F
+M9 ..> G
+M6 ..> H
+M10 ..> K
 @enduml

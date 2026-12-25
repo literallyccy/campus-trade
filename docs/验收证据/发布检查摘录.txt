@@ -1,0 +1,5 @@
+2026-12-24　华为云发布资料
+检查项见《华为云实装说明》的检查记录（生产 Django 检查）。
+检查命令　python manage.py check --deploy --fail-level WARNING
+原始结果　deploy.log 第 7 行
+System check identified no issues (0 silenced).
