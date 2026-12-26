@@ -1,0 +1,266 @@
+started=2026-12-26T20:46:22.3623997+08:00
+app_baseline=5638cc4
+access_test_blob=ab6be2317abbd5578b182058d615edea463fd51c
+executor=haozfyou
+command=python -m pytest -vv -s orders/test_order_access_acceptance.py orders/tests.py::PaymentCallbackTests catalog/tests.py notice/tests.py notes/tests.py accounts/test_security.py config/test_csp.py
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- F:\安全开发模型\campus-trade\campus-trade\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+django: version: 5.2.20, settings: config.settings (from env)
+rootdir: <APP>
+plugins: django-4.14.0
+collecting ... collected 111 items
+
+Creating test database for alias 'default' ('test_dtest')...
+
+orders/test_order_access_acceptance.py::OrderAccessAcceptanceTests::test_order_detail_response_by_role Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: accounts, admin, auth, catalog, contenttypes, core, notes, notice, orders, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying core.0001_initial... OK
+  Applying core.0002_append_only... OK
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying accounts.0001_initial... OK
+  Applying accounts.0002_loginfailures... OK
+  Applying accounts.0003_membership_account_account_nonnegative_and_balanced_and_more... OK
+  Applying accounts.0004_leaverequest... OK
+  Applying accounts.0005_division_membership_division... OK
+  Applying accounts.0006_ledger... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying catalog.0001_initial... OK
+  Applying catalog.0002_product_photo... OK
+  Applying catalog.0003_product_category... OK
+  Applying catalog.0004_withdrawn_status... OK
+  Applying catalog.0005_product_campus... OK
+  Applying catalog.0006_product_detail_photos... OK
+  Applying orders.0001_initial... OK
+  Applying orders.0002_link_single_listing... OK
+  Applying orders.0003_ordersubmissionwindow_alter_order_product_and_more... OK
+  Applying orders.0004_order_shipped_at_order_tracking_number_dispute_topup_and_more... OK
+  Applying notes.0001_initial... OK
+  Applying core.0003_notification... OK
+  Applying notice.0001_initial... OK
+  Applying orders.0005_order_snapshot... OK
+  Applying orders.0006_dispute_evidence... OK
+  Applying orders.0007_preserve_review_records... OK
+  Applying sessions.0001_initial... OK
+buyer GET /api/orders/3de331f2-f1b1-45dc-8da6-5a3319e02caf/ -> 200
+seller GET /api/orders/3de331f2-f1b1-45dc-8da6-5a3319e02caf/ -> 200
+GET /api/orders/3de331f2-f1b1-45dc-8da6-5a3319e02caf/
+Accept: application/json
+Cookie: [redacted synthetic session]
+Status: 403
+Content-Type: application/json
+Body: {"error": "forbidden"}
+
+GET /api/orders/f5499411-148d-4398-8337-d26a1bf30912/
+Accept: application/json
+Cookie: [redacted synthetic session]
+Status: 403
+Content-Type: application/json
+Body: {"error": "forbidden"}
+
+anonymous GET /api/orders/3de331f2-f1b1-45dc-8da6-5a3319e02caf/ -> 401
+PASSED
+orders/tests.py::PaymentCallbackTests::test_amount_mismatch_rejected PASSED
+orders/tests.py::PaymentCallbackTests::test_bad_signature_rejected PASSED
+orders/tests.py::PaymentCallbackTests::test_expired_timestamp_rejected PASSED
+orders/tests.py::PaymentCallbackTests::test_first_valid_callback_on_illegal_state_is_rejected_and_rolled_back PASSED
+orders/tests.py::PaymentCallbackTests::test_http_illegal_state_returns_409 PASSED
+orders/tests.py::PaymentCallbackTests::test_http_nonce_conflict_returns_409 PASSED
+orders/tests.py::PaymentCallbackTests::test_replay_same_nonce_processed_once PASSED
+orders/tests.py::PaymentCallbackTests::test_same_nonce_on_other_order_is_rejected PASSED
+orders/tests.py::PaymentCallbackTests::test_valid_callback_marks_paid_without_touching_money PASSED
+catalog/tests.py::ProductModelTests::test_defaults_and_str PASSED
+catalog/tests.py::ProductModelTests::test_description_length_is_limited PASSED
+catalog/tests.py::ProductModelTests::test_description_stored_verbatim_for_template_escaping PASSED
+catalog/tests.py::ProductModelTests::test_negative_price_rejected_by_db_constraint PASSED
+catalog/tests.py::ProductModelTests::test_ordering_newest_first PASSED
+catalog/tests.py::ProductModelTests::test_price_with_too_many_decimals_rejected PASSED
+catalog/tests.py::ProductModelTests::test_price_zero_rejected_by_field_validation PASSED
+catalog/tests.py::ProductModelTests::test_seller_cannot_be_deleted_while_products_exist PASSED
+catalog/tests.py::CreateSampleProductTests::test_create_seller_flag_creates_regular_unusable_user PASSED
+catalog/tests.py::CreateSampleProductTests::test_creates_product_for_existing_seller PASSED
+catalog/tests.py::CreateSampleProductTests::test_invalid_condition_fails PASSED
+catalog/tests.py::CreateSampleProductTests::test_invalid_prices_fail_and_create_nothing SUBPASSED [fixture input omitted]
+catalog/tests.py::CreateSampleProductTests::test_invalid_prices_fail_and_create_nothing SUBPASSED [fixture input omitted]
+catalog/tests.py::CreateSampleProductTests::test_invalid_prices_fail_and_create_nothing SUBPASSED [fixture input omitted]
+catalog/tests.py::CreateSampleProductTests::test_invalid_prices_fail_and_create_nothing SUBPASSED [fixture input omitted]
+catalog/tests.py::CreateSampleProductTests::test_invalid_prices_fail_and_create_nothing PASSED
+catalog/tests.py::CreateSampleProductTests::test_unknown_seller_without_flag_fails_and_creates_nothing PASSED
+catalog/tests.py::ProductListTests::test_empty_state_when_no_products PASSED
+catalog/tests.py::ProductListTests::test_html_in_title_is_escaped PASSED
+catalog/tests.py::ProductListTests::test_invalid_page_parameter_returns_404_not_500 SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductListTests::test_invalid_page_parameter_returns_404_not_500 SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductListTests::test_invalid_page_parameter_returns_404_not_500 SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductListTests::test_invalid_page_parameter_returns_404_not_500 SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductListTests::test_invalid_page_parameter_returns_404_not_500 PASSED
+catalog/tests.py::ProductListTests::test_lists_only_on_sale_products_newest_first PASSED
+catalog/tests.py::ProductListTests::test_pagination_limits_page_size PASSED
+catalog/tests.py::ProductListTests::test_seller_is_fetched_without_per_row_queries PASSED
+catalog/tests.py::ProductListTests::test_shows_price_with_two_decimals_seller_and_local_time PASSED
+catalog/tests.py::ProductCreateTests::test_anonymous_is_redirected_to_login PASSED
+catalog/tests.py::ProductCreateTests::test_invalid_values_are_rejected_without_writing SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductCreateTests::test_invalid_values_are_rejected_without_writing SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductCreateTests::test_invalid_values_are_rejected_without_writing SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductCreateTests::test_invalid_values_are_rejected_without_writing SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductCreateTests::test_invalid_values_are_rejected_without_writing SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductCreateTests::test_invalid_values_are_rejected_without_writing SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductCreateTests::test_invalid_values_are_rejected_without_writing SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductCreateTests::test_invalid_values_are_rejected_without_writing PASSED
+catalog/tests.py::ProductCreateTests::test_logged_in_get_renders_form_with_csrf_and_no_identity_fields PASSED
+catalog/tests.py::ProductCreateTests::test_non_numeric_price_returns_form_error_not_500 PASSED
+catalog/tests.py::ProductCreateTests::test_post_without_csrf_token_is_rejected PASSED
+catalog/tests.py::ProductCreateTests::test_request_body_cannot_set_seller_or_status PASSED
+catalog/tests.py::ProductCreateTests::test_script_in_description_is_shown_as_text_on_list_page PASSED
+catalog/tests.py::ProductCreateTests::test_valid_post_creates_on_sale_product_for_current_user PASSED
+catalog/tests.py::ProductDetailTests::test_already_ordered_product_has_no_order_button PASSED
+catalog/tests.py::ProductDetailTests::test_anonymous_sees_login_link_instead_of_order_button PASSED
+catalog/tests.py::ProductDetailTests::test_delisted_product_has_no_order_button PASSED
+catalog/tests.py::ProductDetailTests::test_logged_in_buyer_sees_order_button_and_script PASSED
+catalog/tests.py::ProductDetailTests::test_missing_product_returns_404 PASSED
+catalog/tests.py::ProductDetailTests::test_page_csrf_token_works_for_order_api_end_to_end 创建并初始化 buyer_a：可用 100.00 冻结 0.00 总额 100.00
+PASSED
+catalog/tests.py::ProductDetailTests::test_seller_does_not_see_order_button_for_own_product PASSED
+catalog/tests.py::ProductDetailTests::test_shows_full_fields_and_escapes_description PASSED
+catalog/tests.py::OrderPageTests::test_anonymous_is_redirected_to_login PASSED
+catalog/tests.py::OrderPageTests::test_logged_in_gets_shell_with_api_url_and_no_inline_script PASSED
+catalog/tests.py::OrderPageTests::test_order_script_is_available_as_static_file PASSED
+catalog/tests.py::ProductSearchTests::test_empty_or_whitespace_query_lists_everything SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductSearchTests::test_empty_or_whitespace_query_lists_everything SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductSearchTests::test_empty_or_whitespace_query_lists_everything PASSED
+catalog/tests.py::ProductSearchTests::test_like_wildcards_are_treated_as_literal_characters PASSED
+catalog/tests.py::ProductSearchTests::test_overlong_query_is_truncated_without_error PASSED
+catalog/tests.py::ProductSearchTests::test_pagination_links_keep_the_search_query PASSED
+catalog/tests.py::ProductSearchTests::test_search_matches_title_and_description_case_insensitively PASSED
+catalog/tests.py::ProductSearchTests::test_search_only_covers_on_sale_products PASSED
+catalog/tests.py::ProductSearchTests::test_search_results_are_escaped PASSED
+catalog/tests.py::ProductSearchTests::test_sql_injection_payloads_return_no_products_and_leave_data_intact SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductSearchTests::test_sql_injection_payloads_return_no_products_and_leave_data_intact SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductSearchTests::test_sql_injection_payloads_return_no_products_and_leave_data_intact SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductSearchTests::test_sql_injection_payloads_return_no_products_and_leave_data_intact SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductSearchTests::test_sql_injection_payloads_return_no_products_and_leave_data_intact SUBPASSED [fixture input omitted]
+catalog/tests.py::ProductSearchTests::test_sql_injection_payloads_return_no_products_and_leave_data_intact PASSED
+notice/tests.py::NoticeVisibilityTests::test_admin_can_open_withdrawn_notice_within_scope PASSED
+notice/tests.py::NoticeVisibilityTests::test_anonymous_sees_only_platform_wide_published_notices PASSED
+notice/tests.py::NoticeVisibilityTests::test_hidden_detail_is_404_same_as_missing PASSED
+notice/tests.py::NoticeVisibilityTests::test_member_sees_platform_and_own_campus_notices PASSED
+notice/tests.py::NoticeVisibilityTests::test_notice_body_is_escaped_and_pages_have_no_inline_code PASSED
+notice/tests.py::NoticeVisibilityTests::test_other_campus_admin_does_not_see_foreign_campus_notice PASSED
+notice/tests.py::NoticeCreateTests::test_admin_publishes_campus_notice_with_audit_trail PASSED
+notice/tests.py::NoticeCreateTests::test_admin_sees_form_with_scope_choice_and_own_campus PASSED
+notice/tests.py::NoticeCreateTests::test_admin_without_campus_cannot_publish PASSED
+notice/tests.py::NoticeCreateTests::test_anonymous_is_redirected_to_login PASSED
+notice/tests.py::NoticeCreateTests::test_auditor_cannot_publish PASSED
+notice/tests.py::NoticeCreateTests::test_campus_cannot_be_forged_in_request PASSED
+notice/tests.py::NoticeCreateTests::test_invalid_input_is_rejected_without_writing SUBPASSED [fixture input omitted]
+notice/tests.py::NoticeCreateTests::test_invalid_input_is_rejected_without_writing SUBPASSED [fixture input omitted]
+notice/tests.py::NoticeCreateTests::test_invalid_input_is_rejected_without_writing SUBPASSED [fixture input omitted]
+notice/tests.py::NoticeCreateTests::test_invalid_input_is_rejected_without_writing SUBPASSED [fixture input omitted]
+notice/tests.py::NoticeCreateTests::test_invalid_input_is_rejected_without_writing SUBPASSED [fixture input omitted]
+notice/tests.py::NoticeCreateTests::test_invalid_input_is_rejected_without_writing PASSED
+notice/tests.py::NoticeCreateTests::test_member_gets_403_on_get_and_post PASSED
+notice/tests.py::NoticeCreateTests::test_platform_publication_requires_superuser PASSED
+notice/tests.py::NoticeCreateTests::test_post_without_csrf_token_is_rejected PASSED
+notice/tests.py::NoticeStateTests::test_author_withdraws_and_restores_campus_notice PASSED
+notice/tests.py::NoticeStateTests::test_get_is_not_allowed_and_repeat_is_idempotent PASSED
+notice/tests.py::NoticeStateTests::test_member_and_auditor_cannot_change_state SUBPASSED [fixture input omitted]
+notice/tests.py::NoticeStateTests::test_member_and_auditor_cannot_change_state SUBPASSED [fixture input omitted]
+notice/tests.py::NoticeStateTests::test_member_and_auditor_cannot_change_state PASSED
+notice/tests.py::NoticeStateTests::test_missing_notice_is_404 PASSED
+notice/tests.py::NoticeStateTests::test_other_campus_admin_cannot_withdraw_foreign_campus_notice PASSED
+notice/tests.py::NoticeStateTests::test_platform_wide_notice_requires_platform_admin_even_for_old_author PASSED
+notice/tests.py::NoticeManagePageTests::test_admin_sees_own_scope_including_withdrawn_and_buttons_only_where_allowed PASSED
+notice/tests.py::NoticeManagePageTests::test_edit_is_scoped_and_does_not_change_author_or_visibility PASSED
+notice/tests.py::NoticeManagePageTests::test_member_gets_403_and_anonymous_is_redirected PASSED
+notes/tests.py::OrderNoteTests::test_anonymous_is_redirected_to_login PASSED
+notes/tests.py::OrderNoteTests::test_hidden_and_missing_orders_have_identical_responses SUBPASSED [fixture input omitted]
+notes/tests.py::OrderNoteTests::test_hidden_and_missing_orders_have_identical_responses SUBPASSED [fixture input omitted]
+notes/tests.py::OrderNoteTests::test_hidden_and_missing_orders_have_identical_responses PASSED
+notes/tests.py::OrderNoteTests::test_invalid_bodies_are_rejected_without_writing SUBPASSED [fixture input omitted]
+notes/tests.py::OrderNoteTests::test_invalid_bodies_are_rejected_without_writing SUBPASSED [fixture input omitted]
+notes/tests.py::OrderNoteTests::test_invalid_bodies_are_rejected_without_writing SUBPASSED [fixture input omitted]
+notes/tests.py::OrderNoteTests::test_invalid_bodies_are_rejected_without_writing SUBPASSED [fixture input omitted]
+notes/tests.py::OrderNoteTests::test_invalid_bodies_are_rejected_without_writing SUBPASSED [fixture input omitted]
+notes/tests.py::OrderNoteTests::test_invalid_bodies_are_rejected_without_writing PASSED
+notes/tests.py::OrderNoteTests::test_newlines_are_preserved_and_markup_is_escaped PASSED
+notes/tests.py::OrderNoteTests::test_notes_are_listed_in_chronological_order PASSED
+notes/tests.py::OrderNoteTests::test_notes_are_scoped_to_their_order PASSED
+notes/tests.py::OrderNoteTests::test_notes_cannot_be_edited_or_deleted_through_this_page PASSED
+notes/tests.py::OrderNoteTests::test_order_page_links_to_notes PASSED
+notes/tests.py::OrderNoteTests::test_participant_posts_and_both_parties_see_it PASSED
+notes/tests.py::OrderNoteTests::test_participants_can_view_but_outsiders_and_staff_roles_cannot SUBPASSED [fixture input omitted]
+notes/tests.py::OrderNoteTests::test_participants_can_view_but_outsiders_and_staff_roles_cannot SUBPASSED [fixture input omitted]
+notes/tests.py::OrderNoteTests::test_participants_can_view_but_outsiders_and_staff_roles_cannot SUBPASSED [fixture input omitted]
+notes/tests.py::OrderNoteTests::test_participants_can_view_but_outsiders_and_staff_roles_cannot SUBPASSED [fixture input omitted]
+notes/tests.py::OrderNoteTests::test_participants_can_view_but_outsiders_and_staff_roles_cannot SUBPASSED [fixture input omitted]
+notes/tests.py::OrderNoteTests::test_participants_can_view_but_outsiders_and_staff_roles_cannot PASSED
+notes/tests.py::OrderNoteTests::test_post_requires_csrf_token PASSED
+accounts/test_security.py::IdentityTests::test_admin_assigns_role_with_audit PASSED
+accounts/test_security.py::IdentityTests::test_auditor_can_read_but_cannot_reassign PASSED
+accounts/test_security.py::IdentityTests::test_csrf_required PASSED
+accounts/test_security.py::IdentityTests::test_db_guards_and_audit_rollback PASSED
+accounts/test_security.py::IdentityTests::test_login_lock_and_recovery PASSED
+accounts/test_security.py::IdentityTests::test_old_sessions_end_on_password_change PASSED
+accounts/test_security.py::IdentityTests::test_read_only_and_audit_visibility PASSED
+accounts/test_security.py::IdentityTests::test_registration_defaults_and_rejected_inputs PASSED
+accounts/test_security.py::IdentityTests::test_scoped_role_and_no_self_grant PASSED
+accounts/test_security.py::LeaveTests::test_campus_approval_and_no_self_review PASSED
+config/test_csp.py::ContentSecurityPolicyTests::test_api_response_sends_csp_header PASSED
+config/test_csp.py::ContentSecurityPolicyTests::test_csrf_failure_page_is_project_template_with_csp_header PASSED
+config/test_csp.py::ContentSecurityPolicyTests::test_pages_have_no_inline_scripts_or_styles SUBPASSED [fixture input omitted]
+config/test_csp.py::ContentSecurityPolicyTests::test_pages_have_no_inline_scripts_or_styles SUBPASSED [fixture input omitted]
+config/test_csp.py::ContentSecurityPolicyTests::test_pages_have_no_inline_scripts_or_styles SUBPASSED [fixture input omitted]
+config/test_csp.py::ContentSecurityPolicyTests::test_pages_have_no_inline_scripts_or_styles SUBPASSED [fixture input omitted]
+config/test_csp.py::ContentSecurityPolicyTests::test_pages_have_no_inline_scripts_or_styles SUBPASSED [fixture input omitted]
+config/test_csp.py::ContentSecurityPolicyTests::test_pages_have_no_inline_scripts_or_styles SUBPASSED [fixture input omitted]
+config/test_csp.py::ContentSecurityPolicyTests::test_pages_have_no_inline_scripts_or_styles PASSED
+config/test_csp.py::ContentSecurityPolicyTests::test_pages_send_csp_header SUBPASSED [fixture input omitted]
+config/test_csp.py::ContentSecurityPolicyTests::test_pages_send_csp_header SUBPASSED [fixture input omitted]
+config/test_csp.py::ContentSecurityPolicyTests::test_pages_send_csp_header SUBPASSED [fixture input omitted]
+config/test_csp.py::ContentSecurityPolicyTests::test_pages_send_csp_header SUBPASSED [fixture input omitted]
+config/test_csp.py::ContentSecurityPolicyTests::test_pages_send_csp_header SUBPASSED [fixture input omitted]
+config/test_csp.py::ContentSecurityPolicyTests::test_pages_send_csp_header PASSED
+config/test_csp.py::ErrorPageTemplateTests::test_403_csrf_template_hides_reason_details PASSED
+config/test_csp.py::ErrorPageTemplateTests::test_403_permission_denied_template PASSED
+config/test_csp.py::ErrorPageTemplateTests::test_404_uses_project_template PASSED
+Destroying test database for alias 'default' ('test_dtest')...
+
+config/test_csp.py::ErrorPageTemplateTests::test_500_template PASSED
+
+============================== warnings summary ===============================
+catalog\models.py:76
+  <APP>\catalog\models.py:76: RemovedInDjango60Warning: CheckConstraint.check is deprecated in favor of `.condition`.
+    models.CheckConstraint(check=models.Q(price__gt=0), name="catalog_product_price_positive"),
+
+notice\models.py:42
+  <APP>\notice\models.py:42: RemovedInDjango60Warning: CheckConstraint.check is deprecated in favor of `.condition`.
+    models.CheckConstraint(
+
+notes\models.py:32
+  <APP>\notes\models.py:32: RemovedInDjango60Warning: CheckConstraint.check is deprecated in favor of `.condition`.
+    models.CheckConstraint(check=~models.Q(body=""), name="order_note_body_not_empty"),
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============ 111 passed, 3 warnings, 52 subtests passed in 30.59s =============
+exit=0
+finished=2026-12-26T20:46:54.4632625+08:00
