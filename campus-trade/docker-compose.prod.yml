@@ -1,38 +1,90 @@
-# 生产部署：PostgreSQL + Gunicorn 应用容器 + Nginx（HTTPS）。
-# 与开发用的 docker-compose.yml 使用不同的项目名，互不影响。
-# 用法（在 campus-trade 目录）：
-#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-#   docker compose -f docker-compose.prod.yml --env-file .env.production exec web python manage.py showmigrations
+# 生产部署。db-roles 和 migrate 都完成后才启动 Web。
 name: campus-trade-prod
+
+x-app-build: &app-build
+  context: .
+  args:
+    PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+
+x-db-client: &db-client
+  POSTGRES_DB: ${POSTGRES_DB:-campus_trade}
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+
+x-runtime-environment: &runtime-environment
+  <<: *db-client
+  POSTGRES_USER: campus_trade_app
+  POSTGRES_PASSWORD: ${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}
+  DJANGO_ENV: production
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-127.0.0.1,localhost}
+  DJANGO_BEHIND_PROXY: ${DJANGO_BEHIND_PROXY:-1}
+  DJANGO_HSTS_SECONDS: ${DJANGO_HSTS_SECONDS:-31536000}
+  DJANGO_HSTS_PRELOAD: ${DJANGO_HSTS_PRELOAD:-1}
+  PAYMENT_GATEWAY_SECRET: ${PAYMENT_GATEWAY_SECRET:-}
+  PAYMENT_CALLBACK_TOLERANCE: ${PAYMENT_CALLBACK_TOLERANCE:-300}
+  ENABLE_LEAVE: ${ENABLE_LEAVE:-0}
 
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
-    # 口令来自 .env.production；不对宿主机开放端口，只有同一网络内的 web 容器可达。
-    env_file: .env.production
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-campus_trade}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?set POSTGRES_ADMIN_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD}
     volumes:
       - pgdata_prod:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 3s
       retries: 10
     networks: [internal]
 
-  web:
-    build: &app_build
-      context: .
-      args:
-        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
-    env_file: .env.production
+  db-roles:
+    image: postgres:16-alpine
+    entrypoint: ["psql", "-X", "--set=ON_ERROR_STOP=1", "--file=/db-roles.sql"]
     environment:
-      POSTGRES_HOST: db
-    restart: unless-stopped
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-campus_trade}
+      PGUSER: ${POSTGRES_ADMIN_USER:?set POSTGRES_ADMIN_USER}
+      PGPASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD}
+      POSTGRES_MIGRATE_PASSWORD: ${POSTGRES_MIGRATE_PASSWORD:?set POSTGRES_MIGRATE_PASSWORD}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?set POSTGRES_APP_PASSWORD}
+    volumes:
+      - ./deploy/db-roles.sql:/db-roles.sql:ro
     depends_on:
       db:
         condition: service_healthy
-    # 只在容器网络内暴露 8000，宿主机无法直接访问，外部流量必须经过 Nginx。
+    networks: [internal]
+
+  migrate:
+    build: *app-build
+    entrypoint: ["python", "-m", "deploy.migrate"]
+    environment:
+      <<: *db-client
+      POSTGRES_USER: campus_trade_migrate
+      POSTGRES_PASSWORD: ${POSTGRES_MIGRATE_PASSWORD:?set POSTGRES_MIGRATE_PASSWORD}
+      DJANGO_ENV: production
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+    healthcheck:
+      disable: true
+    depends_on:
+      db-roles:
+        condition: service_completed_successfully
+    security_opt:
+      - no-new-privileges:true
+    networks: [internal]
+
+  web:
+    build: *app-build
+    environment: *runtime-environment
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     expose:
       - "8000"
     volumes:
@@ -43,10 +95,8 @@ services:
     networks: [internal]
 
   expiry:
-    build: *app_build
-    env_file: .env.production
-    environment:
-      POSTGRES_HOST: db
+    build: *app-build
+    environment: *runtime-environment
     entrypoint: ["python", "manage.py", "expire_orders", "--watch"]
     healthcheck:
       disable: true
