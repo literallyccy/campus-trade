@@ -1,0 +1,32 @@
+audit 302 /login/
+buyer 302 /login/
+seller 302 /login/
+other 302 /login/
+detail /products/4/ 校园二手 CAMPUS·TRADE 集市 发布 公告 通知 buyer 登出 返回集市 复制链接 1 / 2 宿舍生活 在售 马克杯收纳架 ¥ 33.00 可以挂多个杯子，节省桌面空间。 成色 几乎全新 校区 闵行 卖家 seller 发布于 2026-12-26 16:34 下单 · 冻结 33.00 元 → 确认收货后，货款
+buyer 201 /api/orders/
+/orders/009fa50b-5013-48d9-a9a0-2305366285a2/
+pending /orders/009fa50b-5013-48d9-a9a0-2305366285a2/ 校园二手 CAMPUS·TRADE 集市 发布 公告 通知 1 buyer 登出 ← 购买记录 刷新状态 ↻ 购买订单 待支付 订单金额 ¥33.00 待支付 已支付 已发货 已完成 马克杯收纳架 货款已冻结。请在截止时间前支付，确认收货后再向卖家放款。 下单时的商品快照 模拟支付 取消订单 订单留言 ↗ 资金流水 ↗ 买家 b
+held 467.00 33.00
+buyer 302 /orders/009fa50b-5013-48d9-a9a0-2305366285a2/notes/
+notes /orders/009fa50b-5013-48d9-a9a0-2305366285a2/notes/ 校园二手 CAMPUS·TRADE 集市 发布 公告 通知 2 seller 登出 待支付 / MESSAGES 订单留言 ← 返回订单详情 买家 buyer 卖家 seller 009fa50b-5013-48d9-a9a0-2305366285a2 留言: 发表留言 ↗ buyer 2026.12.26 16:34 今天下午
+other 403 /api/orders/009fa50b-5013-48d9-a9a0-2305366285a2/
+forbidden /orders/009fa50b-5013-48d9-a9a0-2305366285a2/ 校园二手 CAMPUS·TRADE 集市 发布 公告 通知 other 登出 ← 我的集市 刷新状态 ↻ 订单不存在或您没有权限查看。
+other 403 /api/orders/009fa50b-5013-48d9-a9a0-2305366285a2/
+GET /orders/009fa50b-5013-48d9-a9a0-2305366285a2/ 403 {"error": "forbidden"}
+denied /api/orders/009fa50b-5013-48d9-a9a0-2305366285a2/ {"error": "forbidden"}
+other 403 /api/orders/8d7cad34-e6f6-49c1-9172-2babd1cead7b/
+GET /orders/8d7cad34-e6f6-49c1-9172-2babd1cead7b/ 403 {"error": "forbidden"}
+missing /api/orders/8d7cad34-e6f6-49c1-9172-2babd1cead7b/ {"error": "forbidden"}
+other 403 /orders/009fa50b-5013-48d9-a9a0-2305366285a2/notes/
+buyer 200 /api/orders/009fa50b-5013-48d9-a9a0-2305366285a2/demo-pay/
+paid /orders/009fa50b-5013-48d9-a9a0-2305366285a2/ 校园二手 CAMPUS·TRADE 集市 发布 公告 通知 3 seller 登出 ← 卖出记录 刷新状态 ↻ 卖出订单 已支付 订单金额 ¥33.00 待支付 已支付 已发货 已完成 马克杯收纳架 买家已支付。发货后请填写物流单号。 下单时的商品快照 填写单号并发货 发起争议 订单留言 ↗ 资金流水 ↗ 买家 buyer 卖家
+seller 200 /api/orders/009fa50b-5013-48d9-a9a0-2305366285a2/ship/
+shipped /orders/009fa50b-5013-48d9-a9a0-2305366285a2/ 校园二手 CAMPUS·TRADE 集市 发布 公告 通知 3 buyer 登出 ← 购买记录 刷新状态 ↻ 购买订单 已发货 订单金额 ¥33.00 待支付 已支付 已发货 已完成 马克杯收纳架 请先核对实物。确认收货后，货款将转给卖家。 下单时的商品快照 确认收货 发起争议 订单留言 ↗ 资金流水 ↗ 买家 buyer 卖家
+buyer 200 /api/orders/009fa50b-5013-48d9-a9a0-2305366285a2/confirm/
+completed /orders/009fa50b-5013-48d9-a9a0-2305366285a2/ 校园二手 CAMPUS·TRADE 集市 发布 公告 通知 3 buyer 登出 ← 购买记录 刷新状态 ↻ 购买订单 已完成 订单金额 ¥33.00 待支付 已支付 已发货 已完成 马克杯收纳架 交易完成，货款已转给卖家。 下单时的商品快照 已确认收货。 订单留言 ↗ 资金流水 ↗ 买家 buyer 卖家 seller 下单时
+final 467.00 0.00 533.00 0.00
+sales /me/?tab=sales 校园二手 CAMPUS·TRADE 集市 发布 公告 通知 5 seller 登出 我的集市 我的钱包 ↗ 修改密码 ↗ 可用余额 ¥533.00 冻结金额 ¥0.00 我的发布 100 购买记录 0 卖出记录 1 全部 进行中 已完成 已关闭 马克杯收纳架 买家 buyer · 2026-12-26 16:34 已完成 ¥33
+income /me/wallet/ledger/ 校园二手 CAMPUS·TRADE 集市 发布 公告 通知 5 seller 登出 资金流水 ← 我的钱包 可用余额 ¥533.00 冻结金额 ¥0.00 资金类型: 全部类型 期初余额 充值到账 下单冻结 取消解冻 超时解冻 仲裁退款 货款支出 卖出收款 余额调整 订单号或充值单号: 查询 清空筛选 收支明细 2 金额单位为元
+wallet /me/wallet/ledger/ 校园二手 CAMPUS·TRADE 集市 发布 公告 通知 4 buyer 登出 资金流水 ← 我的钱包 可用余额 ¥467.00 冻结金额 ¥0.00 资金类型: 全部类型 期初余额 充值到账 下单冻结 取消解冻 超时解冻 仲裁退款 货款支出 卖出收款 余额调整 订单号或充值单号: 查询 清空筛选 收支明细 3 金额单位为元，
+audit /staff/audit/?target=009fa50b-5013-48d9-a9a0-2305366285a2&action=&actor_id= 校园二手 CAMPUS·TRADE 集市 公告 审计 通知 audit 登出 审计日志 只读 · 4 条 订单号或对象标识: 操作类型: 操作人编号: 查询 清空 时间 / 事件编号 操作 / 对象 来源 / 操作人 变更前 → 变更后 关联金额 2026-12-26 16:35:02 #8 确认收货 · order.confi
+NORMAL PASSED

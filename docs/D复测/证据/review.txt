@@ -1,0 +1,64 @@
+2026-12-26 16:44:26 CST
+Creating test database for alias 'default' ('test_dview5638')...
+Found 5 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: accounts, admin, auth, catalog, contenttypes, core, notes, notice, orders, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying core.0001_initial... OK
+  Applying core.0002_append_only... OK
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying accounts.0001_initial... OK
+  Applying accounts.0002_loginfailures... OK
+  Applying accounts.0003_membership_account_account_nonnegative_and_balanced_and_more... OK
+  Applying accounts.0004_leaverequest... OK
+  Applying accounts.0005_division_membership_division... OK
+  Applying accounts.0006_ledger... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying catalog.0001_initial... OK
+  Applying catalog.0002_product_photo... OK
+  Applying catalog.0003_product_category... OK
+  Applying catalog.0004_withdrawn_status... OK
+  Applying catalog.0005_product_campus... OK
+  Applying catalog.0006_product_detail_photos... OK
+  Applying orders.0001_initial... OK
+  Applying orders.0002_link_single_listing... OK
+  Applying orders.0003_ordersubmissionwindow_alter_order_product_and_more... OK
+  Applying orders.0004_order_shipped_at_order_tracking_number_dispute_topup_and_more... OK
+  Applying notes.0001_initial... OK
+  Applying core.0003_notification... OK
+  Applying notice.0001_initial... OK
+  Applying orders.0005_order_snapshot... OK
+  Applying orders.0006_dispute_evidence... OK
+  Applying orders.0007_preserve_review_records... OK
+  Applying sessions.0001_initial...test_01_buyer_scope (test_delivery.DeliveryChecks.test_01_buyer_scope) ... ok
+test_02_audit_role_is_read_only (test_delivery.DeliveryChecks.test_02_audit_role_is_read_only) ... ok
+test_03_literal_title_search_preserves_records (test_delivery.DeliveryChecks.test_03_literal_title_search_preserves_records) ... ok
+test_04_plain_text_round_trip (test_delivery.DeliveryChecks.test_04_plain_text_round_trip) ... ok
+test_05_pending_order_keeps_frozen_balance (test_delivery.DeliveryChecks.test_05_pending_order_keeps_frozen_balance) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.499s
+
+OK
+Destroying test database for alias 'default' ('test_dview5638')...
+ OK
+System check identified no issues (0 silenced).

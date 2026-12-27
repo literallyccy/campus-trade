@@ -1,0 +1,73 @@
+fresh
+Operations to perform:
+  Apply all migrations: accounts, admin, auth, catalog, contenttypes, core, notes, notice, orders, sessions
+Running migrations:
+  Applying core.0001_initial... OK
+  Applying core.0002_append_only... OK
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying accounts.0001_initial... OK
+  Applying accounts.0002_loginfailures... OK
+  Applying accounts.0003_membership_account_account_nonnegative_and_balanced_and_more... OK
+  Applying accounts.0004_leaverequest... OK
+  Applying accounts.0005_division_membership_division... OK
+  Applying accounts.0006_ledger... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying catalog.0001_initial... OK
+  Applying catalog.0002_product_photo... OK
+  Applying catalog.0003_product_category... OK
+  Applying catalog.0004_withdrawn_status... OK
+  Applying catalog.0005_product_campus... OK
+  Applying catalog.0006_product_detail_photos... OK
+  Applying orders.0001_initial... OK
+  Applying orders.0002_link_single_listing... OK
+  Applying orders.0003_ordersubmissionwindow_alter_order_product_and_more... OK
+  Applying orders.0004_order_shipped_at_order_tracking_number_dispute_topup_and_more... OK
+  Applying notes.0001_initial... OK
+  Applying core.0003_notification... OK
+  Applying notice.0001_initial... OK
+  Applying orders.0005_order_snapshot... OK
+  Applying orders.0006_dispute_evidence... OK
+  Applying orders.0007_preserve_review_records... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+25 objects imported automatically (use -v 2 for details).
+
+core_auditevent SELECT INSERT
+accounts_ledgerentry SELECT INSERT
+orders_ordersnapshot SELECT INSERT
+orders_evidence SELECT INSERT
+orders_vote SELECT INSERT
+django_migrations SELECT
+django_session SELECT INSERT UPDATE DELETE
+roles OK
+legacy
+Operations to perform:
+  Apply all migrations: accounts, admin, auth, catalog, contenttypes, core, notes, notice, orders, sessions
+Running migrations:
+  No migrations to apply.
+System check identified no issues (0 silenced).
+25 objects imported automatically (use -v 2 for details).
+
+core_auditevent SELECT INSERT
+accounts_ledgerentry SELECT INSERT
+orders_ordersnapshot SELECT INSERT
+orders_evidence SELECT INSERT
+orders_vote SELECT INSERT
+django_migrations SELECT
+django_session SELECT INSERT UPDATE DELETE
+roles OK

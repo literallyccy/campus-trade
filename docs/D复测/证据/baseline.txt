@@ -1,0 +1,14 @@
+25 objects imported automatically (use -v 2 for details).
+
+DEBUG False
+SECURE_SSL_REDIRECT True
+SECURE_HSTS_SECONDS 31536000
+SESSION_COOKIE_SECURE True
+SESSION_COOKIE_HTTPONLY True
+SESSION_COOKIE_SAMESITE Lax
+CSRF_COOKIE_SECURE True
+CSRF_COOKIE_HTTPONLY True
+CSRF_COOKIE_SAMESITE Lax
+Local production settings, localhost only, temporary key loaded
+System check identified no issues (0 silenced).
+DEPLOY CHECK PASSED
