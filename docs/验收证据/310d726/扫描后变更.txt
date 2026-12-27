@@ -1,0 +1,11 @@
+M	campus-trade/.env.production.example
+M	campus-trade/accounts/tests.py
+A	campus-trade/deploy/db-roles.sql
+M	campus-trade/deploy/entrypoint.py
+A	campus-trade/deploy/migrate.py
+A	campus-trade/deploy/runtime-grants.sql
+M	campus-trade/docker-compose.prod.yml
+M	campus-trade/orders/test_core.py
+A	campus-trade/orders/test_order_access_acceptance.py
+A	campus-trade/orders/test_settlement_acceptance.py
+A	campus-trade/test_delivery.py

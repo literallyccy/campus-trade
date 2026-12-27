@@ -1,0 +1,5 @@
+HTTP 301 TLS_verify=0 seconds=0.057165
+HTTPS 200 TLS_verify=0 seconds=0.232783
+HTTPS 200 TLS_verify=0 seconds=0.101730
+Django: OK
+PostgreSQL: OK
