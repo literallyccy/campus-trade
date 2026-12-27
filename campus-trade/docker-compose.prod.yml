@@ -22,8 +22,6 @@ x-runtime-environment: &runtime-environment
   DJANGO_BEHIND_PROXY: ${DJANGO_BEHIND_PROXY:-1}
   DJANGO_HSTS_SECONDS: ${DJANGO_HSTS_SECONDS:-31536000}
   DJANGO_HSTS_PRELOAD: ${DJANGO_HSTS_PRELOAD:-1}
-  PAYMENT_GATEWAY_SECRET: ${PAYMENT_GATEWAY_SECRET:-}
-  PAYMENT_CALLBACK_TOLERANCE: ${PAYMENT_CALLBACK_TOLERANCE:-300}
   ENABLE_LEAVE: ${ENABLE_LEAVE:-0}
 
 services:
@@ -80,7 +78,11 @@ services:
 
   web:
     build: *app-build
-    environment: *runtime-environment
+    environment:
+      <<: *runtime-environment
+      # 仅 Web 处理支付回调，到期任务不接收支付配置。
+      PAYMENT_GATEWAY_SECRET: ${PAYMENT_GATEWAY_SECRET:-}
+      PAYMENT_CALLBACK_TOLERANCE: ${PAYMENT_CALLBACK_TOLERANCE:-300}
     restart: unless-stopped
     depends_on:
       migrate:
