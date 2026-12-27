@@ -1,0 +1,85 @@
+2026-12-27 13:18:59 CST
+primary
+310d726091f1834e874c9332d2d436fe436e1f23
+System check identified no issues (0 silenced).
+Django: OK
+PostgreSQL: OK health 200
+home 200
+            current_setting            | db_owner
+---------------------------------------+----------
+ 14.25 | db_admin
+(1 row)
+
+    tableowner     | count
+-------------------+-------
+ primary_migrate |    29
+(1 row)
+
+      rolname       | rolcanlogin | connects | ddl
+--------------------+-------------+----------+-----
+ primary          | t           | t        | f
+ primary_migrate  | f           | t        | t
+ classroom         | t           | f        | f
+ classroom_migrate | f           | f        | f
+(4 rows)
+
+      table_name      |           grants
+----------------------+-----------------------------
+ accounts_ledgerentry | INSERT,SELECT
+ core_auditevent      | INSERT,SELECT
+ django_migrations    | SELECT
+ django_session       | DELETE,INSERT,SELECT,UPDATE
+ orders_evidence      | INSERT,SELECT
+ orders_ordersnapshot | INSERT,SELECT
+ orders_vote          | INSERT,SELECT
+(7 rows)
+
+ accounts |   sum   | sum  | orders | entries | events
+----------+---------+------+--------+---------+--------
+        8 | 5000.00 | 0.00 |      2 |       3 |     23
+(1 row)
+
+classroom
+310d726091f1834e874c9332d2d436fe436e1f23
+System check identified no issues (0 silenced).
+Django: OK
+PostgreSQL: OK health 200
+home 200
+            current_setting            | db_owner
+---------------------------------------+----------
+ 14.25 | db_admin
+(1 row)
+
+     tableowner     | count
+--------------------+-------
+ classroom_migrate |    29
+(1 row)
+
+      rolname       | rolcanlogin | connects | ddl
+--------------------+-------------+----------+-----
+ primary          | t           | f        | f
+ primary_migrate  | f           | f        | f
+ classroom         | t           | t        | f
+ classroom_migrate | f           | t        | t
+(4 rows)
+
+      table_name      |           grants
+----------------------+-----------------------------
+ accounts_ledgerentry | INSERT,SELECT
+ core_auditevent      | INSERT,SELECT
+ django_migrations    | SELECT
+ django_session       | DELETE,INSERT,SELECT,UPDATE
+ orders_evidence      | INSERT,SELECT
+ orders_ordersnapshot | INSERT,SELECT
+ orders_vote          | INSERT,SELECT
+(7 rows)
+
+ accounts |   sum   | sum  | orders | entries | events
+----------+---------+------+--------+---------+--------
+        8 | 5060.00 | 0.00 |      1 |       5 |     16
+(1 row)
+
+active
+active
+inactive
+inactive

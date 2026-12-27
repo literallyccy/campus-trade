@@ -1,0 +1,43 @@
+CREATE ROLE
+CREATE ROLE
+CREATE ROLE
+ALTER ROLE
+seed OK
+core_auditevent SELECT INSERT
+accounts_ledgerentry SELECT INSERT
+orders_ordersnapshot SELECT INSERT
+orders_evidence SELECT INSERT
+orders_vote SELECT INSERT
+django_migrations SELECT
+django_session SELECT INSERT UPDATE DELETE
+roles OK
+restored title, pending order, buyer 67+33=100, seller 0 OK
+core_auditevent SELECT INSERT
+accounts_ledgerentry SELECT INSERT
+orders_ordersnapshot SELECT INSERT
+orders_evidence SELECT INSERT
+orders_vote SELECT INSERT
+django_migrations SELECT
+django_session SELECT INSERT UPDATE DELETE
+roles OK
+restored title, pending order, buyer 67+33=100, seller 0 OK
+ALTER ROLE
+seed OK
+core_auditevent SELECT INSERT
+accounts_ledgerentry SELECT INSERT
+orders_ordersnapshot SELECT INSERT
+orders_evidence SELECT INSERT
+orders_vote SELECT INSERT
+django_migrations SELECT
+django_session SELECT INSERT UPDATE DELETE
+roles OK
+restored title, pending order, buyer 67+33=100, seller 0 OK
+core_auditevent SELECT INSERT
+accounts_ledgerentry SELECT INSERT
+orders_ordersnapshot SELECT INSERT
+orders_evidence SELECT INSERT
+orders_vote SELECT INSERT
+django_migrations SELECT
+django_session SELECT INSERT UPDATE DELETE
+roles OK
+restored title, pending order, buyer 67+33=100, seller 0 OK
