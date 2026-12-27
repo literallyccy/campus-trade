@@ -1,0 +1,78 @@
+maincampus
+2026-12-27 13:41:16
+14.25
+System check identified no issues (0 silenced).
+HTTPS test client health=200 home=200
+Order 1
+OrderSnapshot 1
+Account 2
+LedgerEntry 2
+AuditEvent 1
+Product 1
+source 2af899cfad9d3d0db7ab234e5f281b1cce561f064239619626b614006d3c4c38
+System check identified no issues (0 silenced).
+core_auditevent SELECT INSERT
+accounts_ledgerentry SELECT INSERT
+orders_ordersnapshot SELECT INSERT
+orders_evidence SELECT INSERT
+orders_vote SELECT INSERT
+django_migrations SELECT
+django_session SELECT INSERT UPDATE DELETE
+roles OK
+restored title, pending order, buyer 67+33=100, seller 0 OK
+HTTPS test client health=200 home=200
+Order 1
+OrderSnapshot 1
+Account 2
+LedgerEntry 2
+AuditEvent 1
+Product 1
+restored data and both image versions MATCH 2af899cfad9d3d0db7ab234e5f281b1cce561f064239619626b614006d3c4c38
+backup through verification seconds=2
+classroom
+2026-12-27 13:41:20
+14.25
+System check identified no issues (0 silenced).
+HTTPS test client health=200 home=200
+Order 1
+OrderSnapshot 1
+Account 2
+LedgerEntry 2
+AuditEvent 1
+Product 1
+source a789e48f4a95ce7331d9edd17662f0bb5b72528fe029ad45c76f0c61a19c945f
+System check identified no issues (0 silenced).
+core_auditevent SELECT INSERT
+accounts_ledgerentry SELECT INSERT
+orders_ordersnapshot SELECT INSERT
+orders_evidence SELECT INSERT
+orders_vote SELECT INSERT
+django_migrations SELECT
+django_session SELECT INSERT UPDATE DELETE
+roles OK
+restored title, pending order, buyer 67+33=100, seller 0 OK
+HTTPS test client health=200 home=200
+Order 1
+OrderSnapshot 1
+Account 2
+LedgerEntry 2
+AuditEvent 1
+Product 1
+restored data and both image versions MATCH a789e48f4a95ce7331d9edd17662f0bb5b72528fe029ad45c76f0c61a19c945f
+backup through verification seconds=2
+classroom_app|classroom|t
+classroom_app|classroom_restored|t
+classroom_app|maincampus|f
+classroom_app|maincampus_restored|f
+classroom_migrate|classroom|t
+classroom_migrate|classroom_restored|t
+classroom_migrate|maincampus|f
+classroom_migrate|maincampus_restored|f
+maincampus_app|classroom|f
+maincampus_app|classroom_restored|f
+maincampus_app|maincampus|t
+maincampus_app|maincampus_restored|t
+maincampus_migrate|classroom|f
+maincampus_migrate|classroom_restored|f
+maincampus_migrate|maincampus|t
+maincampus_migrate|maincampus_restored|t

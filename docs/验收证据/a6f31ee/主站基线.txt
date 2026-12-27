@@ -1,0 +1,27 @@
+2026-12-27 13:41:43 CST
+310d726091f1834e874c9332d2d436fe436e1f23
+System check identified no issues (0 silenced).
+DEBUG False allowlist_nonempty True wildcard False secret_env_matches True
+SSL redirect True HSTS seconds 31536000 proxy header True
+session Secure HttpOnly SameSite True True Lax
+csrf Secure HttpOnly True True demo False
+collected static present True
+expiry process count
+1
+PostgreSQL local listen only = true
+primary.dump: OK
+classroom.dump: OK
+sites.tgz: OK
+
+Planned operations:
+  No planned migration operations.
+ActiveState=active
+ActiveEnterTimestamp=Sun 2026-12-27 13:15:40 CST
+Django: OK
+PostgreSQL: OK
+
+HTTP/1.1 200 OK
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+cookie flags ['HttpOnly', 'SameSite=Lax', 'Secure']
+redirect 301 preserve path and query True
+static 200
