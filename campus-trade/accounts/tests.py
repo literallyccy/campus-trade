@@ -1,5 +1,6 @@
 import re
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
@@ -68,7 +69,7 @@ class LoginTests(TestCase):
 
     def test_session_cookie_is_httponly_and_samesite_lax(self):
         response = self.login("buyer_a", PASSWORD)
-        cookie = response.cookies["sessionid"]
+        cookie = response.cookies[settings.SESSION_COOKIE_NAME]
         self.assertTrue(cookie["httponly"])
         self.assertEqual(cookie["samesite"], "Lax")
 

@@ -1,0 +1,138 @@
+started=2026-12-26T20:45:39.9676120+08:00
+app_baseline=5638cc4
+test_blob=1ebb44b52e50ee902d30d2785ab4f39bfd7da3eb
+executor=haozfyou
+command=python -m pytest -vv -s orders/test_settlement_acceptance.py
+PostgreSQL 16.16
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- F:\安全开发模型\campus-trade\campus-trade\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+django: version: 5.2.20, settings: config.settings (from env)
+rootdir: <APP>
+plugins: django-4.14.0
+collecting ... collected 1 item
+
+Creating test database for alias 'default' ('test_dtest')...
+
+orders/test_settlement_acceptance.py::SettlementAcceptanceTests::test_fifty_workers_release_once Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: accounts, admin, auth, catalog, contenttypes, core, notes, notice, orders, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying core.0001_initial... OK
+  Applying core.0002_append_only... OK
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying accounts.0001_initial... OK
+  Applying accounts.0002_loginfailures... OK
+  Applying accounts.0003_membership_account_account_nonnegative_and_balanced_and_more... OK
+  Applying accounts.0004_leaverequest... OK
+  Applying accounts.0005_division_membership_division... OK
+  Applying accounts.0006_ledger... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying catalog.0001_initial... OK
+  Applying catalog.0002_product_photo... OK
+  Applying catalog.0003_product_category... OK
+  Applying catalog.0004_withdrawn_status... OK
+  Applying catalog.0005_product_campus... OK
+  Applying catalog.0006_product_detail_photos... OK
+  Applying orders.0001_initial... OK
+  Applying orders.0002_link_single_listing... OK
+  Applying orders.0003_ordersubmissionwindow_alter_order_product_and_more... OK
+  Applying orders.0004_order_shipped_at_order_tracking_number_dispute_topup_and_more... OK
+  Applying notes.0001_initial... OK
+  Applying core.0003_notification... OK
+  Applying notice.0001_initial... OK
+  Applying orders.0005_order_snapshot... OK
+  Applying orders.0006_dispute_evidence... OK
+  Applying orders.0007_preserve_review_records... OK
+  Applying sessions.0001_initial... OK
+worker=01 outcome=already_processed elapsed_ms=173.61
+worker=02 outcome=already_processed elapsed_ms=128.49
+worker=03 outcome=processed elapsed_ms=121.24
+worker=04 outcome=already_processed elapsed_ms=140.92
+worker=05 outcome=already_processed elapsed_ms=128.35
+worker=06 outcome=already_processed elapsed_ms=103.49
+worker=07 outcome=already_processed elapsed_ms=133.99
+worker=08 outcome=already_processed elapsed_ms=151.69
+worker=09 outcome=already_processed elapsed_ms=117.48
+worker=10 outcome=already_processed elapsed_ms=116.75
+worker=11 outcome=already_processed elapsed_ms=135.40
+worker=12 outcome=already_processed elapsed_ms=128.61
+worker=13 outcome=already_processed elapsed_ms=115.75
+worker=14 outcome=already_processed elapsed_ms=127.45
+worker=15 outcome=already_processed elapsed_ms=92.19
+worker=16 outcome=already_processed elapsed_ms=132.67
+worker=17 outcome=already_processed elapsed_ms=154.62
+worker=18 outcome=already_processed elapsed_ms=132.25
+worker=19 outcome=already_processed elapsed_ms=149.33
+worker=20 outcome=already_processed elapsed_ms=159.30
+worker=21 outcome=already_processed elapsed_ms=140.07
+worker=22 outcome=already_processed elapsed_ms=116.46
+worker=23 outcome=already_processed elapsed_ms=159.70
+worker=24 outcome=already_processed elapsed_ms=139.87
+worker=25 outcome=already_processed elapsed_ms=133.90
+worker=26 outcome=already_processed elapsed_ms=142.87
+worker=27 outcome=already_processed elapsed_ms=140.30
+worker=28 outcome=already_processed elapsed_ms=123.93
+worker=29 outcome=already_processed elapsed_ms=107.13
+worker=30 outcome=already_processed elapsed_ms=108.36
+worker=31 outcome=already_processed elapsed_ms=132.19
+worker=32 outcome=already_processed elapsed_ms=105.99
+worker=33 outcome=already_processed elapsed_ms=124.99
+worker=34 outcome=already_processed elapsed_ms=151.71
+worker=35 outcome=already_processed elapsed_ms=136.73
+worker=36 outcome=already_processed elapsed_ms=134.63
+worker=37 outcome=already_processed elapsed_ms=125.62
+worker=38 outcome=already_processed elapsed_ms=129.77
+worker=39 outcome=already_processed elapsed_ms=132.87
+worker=40 outcome=already_processed elapsed_ms=122.33
+worker=41 outcome=already_processed elapsed_ms=137.34
+worker=42 outcome=already_processed elapsed_ms=156.91
+worker=43 outcome=already_processed elapsed_ms=138.50
+worker=44 outcome=already_processed elapsed_ms=124.11
+worker=45 outcome=already_processed elapsed_ms=115.33
+worker=46 outcome=already_processed elapsed_ms=139.92
+worker=47 outcome=already_processed elapsed_ms=125.24
+worker=48 outcome=already_processed elapsed_ms=154.33
+worker=49 outcome=already_processed elapsed_ms=150.22
+worker=50 outcome=already_processed elapsed_ms=141.31
+processed=1 already_processed=49 payments=1 incomes=1 audit=1 buyer_total=40.00 buyer_frozen=0.00 seller_total=60.00 seller_frozen=0.00 slowest_ms=173.61
+Destroying test database for alias 'default' ('test_dtest')...
+
+PASSED
+
+============================== warnings summary ===============================
+catalog\models.py:76
+  <APP>\catalog\models.py:76: RemovedInDjango60Warning: CheckConstraint.check is deprecated in favor of `.condition`.
+    models.CheckConstraint(check=models.Q(price__gt=0), name="catalog_product_price_positive"),
+
+notice\models.py:42
+  <APP>\notice\models.py:42: RemovedInDjango60Warning: CheckConstraint.check is deprecated in favor of `.condition`.
+    models.CheckConstraint(
+
+notes\models.py:32
+  <APP>\notes\models.py:32: RemovedInDjango60Warning: CheckConstraint.check is deprecated in favor of `.condition`.
+    models.CheckConstraint(check=~models.Q(body=""), name="order_note_body_not_empty"),
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 1 passed, 3 warnings in 1.52s ========================
+exit=0
+finished=2026-12-26T20:45:42.7024620+08:00

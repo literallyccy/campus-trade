@@ -7,6 +7,7 @@ from threading import Barrier
 from unittest.mock import patch
 from uuid import uuid4
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.db import connections
@@ -359,7 +360,7 @@ class AdditionalChecks(Market, TestCase):
         self.assertEqual(client.post(self.url+'demo-pay/').status_code, 403)
         client.get(f'/products/{self.product.pk}/')
         client.get('/products/new/')
-        response = client.post(self.url+'demo-pay/', HTTP_X_CSRFTOKEN=client.cookies['csrftoken'].value)
+        response = client.post(self.url+'demo-pay/', HTTP_X_CSRFTOKEN=client.cookies[settings.CSRF_COOKIE_NAME].value)
         self.assertEqual(response.status_code, 200)
 
     def test_rate_limit_without_additional_order(self):

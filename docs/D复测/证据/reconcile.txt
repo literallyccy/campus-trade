@@ -1,0 +1,13 @@
+25 objects imported automatically (use -v 2 for details).
+
+009fa50b-5013-48d9-a9a0-2305366285a2 completed 33.00
+buyer 467.00 0.00 467.00
+seller 533.00 0.00 533.00
+freeze -33.00 33.00 0.00
+payment 0.00 -33.00 -33.00
+income 33.00 0.00 33.00
+order.create  pending_payment 33.00
+order.paid pending_payment paid 33.00
+order.ship paid shipped 33.00
+order.confirm shipped completed 33.00
+RECONCILED

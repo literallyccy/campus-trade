@@ -1,0 +1,8 @@
+started_or_recorded=2026-12-26T20:41:05.3992401+08:00
+source=5638cc46af43da2b0f330b68ab8c9cedf87f2d6b
+executor=haozfyou
+target_count=110
+exit=1
+__main__.py 1.9.4
+  python version = 3.12.16 | packaged by Anaconda, Inc. | (main, Oct 26 2026, 20:13:05) [MSC v.1942 64 bit (AMD64)]
+command=python -m bandit -q -f txt -o bandit.txt <tracked app Python files excluding test modules and migrations package initializers>

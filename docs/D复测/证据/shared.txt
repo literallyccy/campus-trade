@@ -1,0 +1,7 @@
+共享数据库运行摘录，保留原行号，已省略堆栈及本机连接信息。
+L3  Found 277 test(s).
+L335  ERROR: test_sample_seller_receives_one_payment_under_concurrent_confirmation (orders.test_midterm_integration.MidtermIntegrationTests.test_sample_seller_receives_one_payment_under_concurrent_confirmation)
+L352  psycopg.OperationalError: FATAL: sorry, too many clients already
+L414  django.db.utils.OperationalError: FATAL: sorry, too many clients already
+L417  Ran 277 tests in 190.174s
+L419  FAILED (errors=1)

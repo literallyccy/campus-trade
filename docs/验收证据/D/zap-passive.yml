@@ -1,0 +1,35 @@
+---
+env:
+  contexts:
+    - name: d-test-local
+      urls:
+        - http://127.0.0.1:18439
+  parameters:
+    failOnError: true
+    failOnWarning: true
+jobs:
+  - type: requestor
+    requests:
+      - name: guest-home
+        url: http://127.0.0.1:18439/
+        method: GET
+        responseCode: 200
+      - name: guest-login
+        url: http://127.0.0.1:18439/login/
+        method: GET
+        responseCode: 200
+      - name: health
+        url: http://127.0.0.1:18439/health/
+        method: GET
+        responseCode: 200
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 2
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: .
+      reportFile: zap-passive.json
+      reportTitle: Campus trade local guest passive review
+    sites:
+      - http://127.0.0.1:18439
